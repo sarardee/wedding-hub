@@ -309,13 +309,24 @@ function Sparkle({ x, y, s = 1 }: { x: number; y: number; s?: number }) {
 }
 
 // ---------------------------------------------------------------- the component
-export default function ProposalPolaroid({ play, caption = 'we said yes!', still = false, at, style }: { play: boolean; caption?: string; still?: boolean; at?: number; style?: CSSProperties }) {
+type Props = {
+  play: boolean; caption?: string; still?: boolean; at?: number; style?: CSSProperties
+  /** Just the picture, no Polaroid frame (the invitation card draws its own paper around it). */
+  bare?: boolean
+  /** Called once when the story has finished on the photo. */
+  onDone?: () => void
+  /** Change this number to play the story again from the start. */
+  replay?: number
+}
+
+export default function ProposalPolaroid({ play, caption = 'we said yes!', still = false, at, style, bare = false, onDone, replay = 0 }: Props) {
   const reduce = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
   const final = still || reduce
   const [t0, setT] = useState(final ? T.end : 0)
   const t = at ?? t0
   const [run, setRun] = useState(0)
   const start = useRef<number | null>(null)
+  const done = useRef(onDone); done.current = onDone
 
   useEffect(() => {
     if (final || !play || at !== undefined) return
@@ -328,10 +339,11 @@ export default function ProposalPolaroid({ play, caption = 'we said yes!', still
       const v = real >= T.flash ? real : Math.floor(real * FPS) / FPS
       if (v !== last) { last = v; setT(Math.min(v, T.end)) }
       if (real < T.end) raf = requestAnimationFrame(tick)
+      else done.current?.()
     }
     raf = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(raf)
-  }, [play, final, run, at])
+  }, [play, final, run, at, replay])
 
   const frame = Math.floor(t * FPS)
   const boil = t < T.flash ? frame % 3 : 3   // the lines wobble each frame like redrawn pencil, then freeze (filter 4: grain only)
@@ -345,9 +357,7 @@ export default function ProposalPolaroid({ play, caption = 'we said yes!', still
   const reveal = clamp((t - T.reveal) / (T.revealEnd - T.reveal))
   const ps = poses(Math.min(t, T.flash))   // the selfie pose freezes while the photo comes through
 
-  return (
-    <figure className="polaroid" style={style}>
-      <div className="polaroid-pic">
+  const picture = (
         <svg viewBox={`0 0 ${S} ${S}`} role="img" aria-label="A hand-drawn animation: Sara and Michael hike up Pump Peak, looking out over Vancouver and the mountains. Michael kneels and proposes, Sara smiles and nods yes, he puts the ring on her finger, and they take a selfie that turns into the real photo.">
           <defs>
             {[1, 2, 3, 4].map(seed => <filter key={seed} id={`boil${seed}`} x="-5%" y="-5%" width="110%" height="110%">
@@ -403,6 +413,12 @@ export default function ProposalPolaroid({ play, caption = 'we said yes!', still
             <image href={photoSrc} width={S} height={S} filter={final ? undefined : 'url(#pp-tone)'} preserveAspectRatio="xMidYMid slice" />
           </g>}
         </svg>
+  )
+  if (bare) return picture
+  return (
+    <figure className="polaroid" style={style}>
+      <div className="polaroid-pic">
+        {picture}
       </div>
       <figcaption style={{ opacity: final || t >= T.revealEnd - .6 ? 1 : 0 }}>{caption}</figcaption>
       {!final && t >= T.end && <button type="button" className="polaroid-replay" onClick={e => { e.stopPropagation(); setT(0); setRun(r => r + 1) }} aria-label="Play the animation again">↻</button>}

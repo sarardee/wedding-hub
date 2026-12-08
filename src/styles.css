@@ -302,3 +302,100 @@ table.ht tfoot td{font-weight:700;background:#fbfaf3}
 .pp-card.on{opacity:1;transform:rotate(-2.5deg)}
 .pp-card.taped::before,.pp-card.taped::after{z-index:2}
 @media (prefers-reduced-motion:reduce){.pp-card{transition:none}}
+
+/* ================================================================ the invitation: envelope → unfold → story → card */
+.inv{--cw:min(88vw,420px,calc(100svh - 150px));--ew:min(88vw,400px,calc(var(--cw) * 1.05));--eh:calc(var(--ew) * .68);--paperc:#f7f3e8;
+  min-height:100svh;display:grid;place-content:center;justify-items:center;padding:56px 0 40px;overflow:hidden;position:relative;
+  background-color:var(--g);background-image:var(--grain),radial-gradient(ellipse at 50% 42%,#1c3a30 0,var(--g) 70%);color:var(--c)}
+.inv.st-final,.inv.st-story{overflow:visible}
+.inv-center{position:relative;width:var(--cw);min-height:var(--cw);perspective:1700px}
+.inv-skip,.inv-sound{position:absolute;top:12px;z-index:20;background:none;border:0;color:#cfd3c2;font:500 14px 'DM Sans',sans-serif;cursor:pointer;padding:8px;display:flex}
+.inv-skip{left:12px}.inv-sound{right:12px}
+.inv-skip:hover,.inv-sound:hover{color:var(--c)}
+
+/* greeting and prompt around the envelope */
+.inv-hi{position:absolute;left:0;right:0;top:calc(50% - var(--eh) / 2 - 64px);margin:0;text-align:center;font:400 17px 'Courier Prime',monospace;color:#dfe2d2;transition:opacity .6s ease,transform .8s ease}
+.inv-prompt{z-index:8;position:absolute;left:0;right:0;top:calc(50% + var(--eh) / 2 + 26px);text-align:center;transition:opacity .5s ease}
+.inv-prompt p{margin:0 0 12px;font:italic 400 clamp(22px,6vw,28px)/1.2 'Instrument Serif',serif;color:var(--c)}
+.inv-prompt .btn{min-width:150px}
+.inv:not(.st-sealed) .inv-prompt{opacity:0;pointer-events:none}
+.inv:not(.st-sealed) .inv-hi{opacity:0;transform:translateY(-14px)}
+
+/* the envelope: layered so the card can sit between its back and its front pocket */
+.env-part{position:absolute;left:50%;top:50%;width:var(--ew);height:var(--eh);margin:calc(var(--eh) / -2) 0 0 calc(var(--ew) / -2);
+  transition:transform .95s cubic-bezier(.55,0,.75,.4),opacity .8s ease .15s}
+.env-part svg{display:block;width:100%;height:100%}
+.env-back{z-index:1;border-radius:6px;box-shadow:0 26px 40px -18px rgba(0,0,0,.6),0 2px 4px rgba(0,0,0,.25)}
+.env-front{z-index:3;pointer-events:none}
+.env-flap{z-index:4;height:calc(var(--eh) * .62);transform-origin:50% 0;transform-style:preserve-3d;
+  transition:transform .75s cubic-bezier(.4,.1,.3,1),z-index 0s linear .36s,opacity .8s ease .15s}
+.flap-face{position:absolute;inset:0;backface-visibility:hidden}
+.flap-face.flap-in{transform:rotateX(180deg)}
+.env-seal{z-index:5;width:clamp(58px,16vw,74px);height:clamp(58px,16vw,74px);margin:calc(var(--eh) * .6 / 1 - var(--eh) / 2 - 36px) 0 0 calc(clamp(58px,16vw,74px) / -2);
+  border:0;padding:0;background:none;cursor:pointer;filter:drop-shadow(0 3px 3px rgba(0,0,0,.35));transition:transform .45s cubic-bezier(.3,1.6,.5,1),opacity .35s ease}
+.env-seal svg{width:100%;height:100%}
+.env-seal:focus-visible{outline:2px solid var(--c);outline-offset:4px;border-radius:50%}
+.st-sealed .env-part{animation:env-float 4.5s ease-in-out infinite}
+.st-sealed .env-seal:hover{transform:scale(1.06) rotate(-4deg)}
+@keyframes env-float{50%{translate:0 -6px}}
+.inv:not(.st-sealed) .env-seal{transform:scale(1.25) rotate(-25deg);opacity:0;pointer-events:none}
+.inv:not(.st-sealed) .env-flap{transform:rotateX(180deg);z-index:0}
+/* once the card is out, the envelope slips away downwards */
+.inv:is(.st-center,.st-unfold1) .env-part{transform:translateY(70svh) rotate(5deg);opacity:0}
+
+/* the folded card: a square sheet folded into quarters (the top-left quarter faces us) */
+.sheet{pointer-events:none;position:absolute;left:0;top:50%;width:var(--cw);height:var(--cw);margin-top:calc(var(--cw) / -2);z-index:2;transform-style:preserve-3d;transform-origin:25% 25%;
+  transform:translate(calc(var(--cw) * .25),calc(var(--cw) * .25 + var(--eh) * .06)) scale(.9);
+  transition:transform .95s cubic-bezier(.3,.7,.25,1)}
+.st-out .sheet{transform:translate(calc(var(--cw) * .25),calc(var(--cw) * .25 - var(--eh) / 2 - var(--cw) * .25 - 6px)) scale(.9)}
+.inv:is(.st-center,.st-unfold1,.st-unfold2) .sheet{z-index:6;filter:drop-shadow(0 18px 22px rgba(0,0,0,.4))}
+.st-center .sheet{transform:translate(calc(var(--cw) * .25),calc(var(--cw) * .25)) rotate(-3deg)}
+.st-unfold1 .sheet{transform:translate(calc(var(--cw) * .25),0) rotate(-1deg)}
+.st-unfold2 .sheet{transform:none}
+.half{position:absolute;top:0;width:50%;height:100%;transform-style:preserve-3d;transition:transform .85s cubic-bezier(.45,.05,.25,1)}
+.hl{left:0}.hr{left:50%;transform-origin:0 50%;transform:rotateY(-179.6deg) translateZ(.6px)}
+.st-unfold2 .hr{transform:none}
+.q{position:absolute;left:0;width:100%;height:50%;background-color:var(--paperc);background-image:var(--grain);backface-visibility:visible}
+.qt{top:0}.qb{top:50%;transform-origin:50% 0;transform:rotateX(179.6deg) translateZ(.6px);transition:transform .8s cubic-bezier(.45,.05,.25,1)}
+.inv:is(.st-unfold1,.st-unfold2) .qb{transform:none}
+/* shading that fades as each fold opens, so the paper reads as paper */
+.q::after{content:'';position:absolute;inset:0;pointer-events:none;transition:opacity .8s ease}
+.qb::after{background:linear-gradient(180deg,rgba(60,45,20,.28),rgba(60,45,20,0) 45%)}
+.hr .q::after{background:linear-gradient(90deg,rgba(60,45,20,.24),rgba(60,45,20,0) 45%)}
+.inv:is(.st-unfold1,.st-unfold2) .qb::after{opacity:.18}
+.st-unfold2 .q::after{opacity:0}
+.hl .qt{box-shadow:inset 0 0 0 1px rgba(90,70,40,.08)}
+
+/* the open card */
+.card-open{position:relative;z-index:7;width:var(--cw);background-color:var(--paperc);background-image:var(--grain);color:var(--g);
+  box-shadow:0 22px 40px -20px rgba(0,0,0,.6),0 1px 2px rgba(0,0,0,.2);border-radius:2px;animation:card-settle .9s ease both}
+@keyframes card-settle{from{box-shadow:0 18px 22px -8px rgba(0,0,0,.4)}}
+.card-pic{position:relative;width:var(--cw);height:var(--cw)}
+.card-pic svg{display:block;width:100%;height:100%}
+.crease{position:absolute;pointer-events:none;opacity:.32}
+.crease.v{left:50%;top:0;bottom:0;width:2px;margin-left:-1px;background:linear-gradient(90deg,rgba(255,255,255,.35),rgba(60,45,20,.18))}
+.crease.h{top:50%;left:0;right:0;height:2px;margin-top:-1px;background:linear-gradient(180deg,rgba(255,255,255,.35),rgba(60,45,20,.18))}
+.card-more{display:grid;grid-template-rows:0fr;transition:grid-template-rows 1.2s cubic-bezier(.3,.7,.2,1)}
+.card-more>div{overflow:hidden;text-align:center;padding:0 clamp(18px,6vw,34px);opacity:0;transition:opacity .9s ease .35s}
+.st-final .card-more{grid-template-rows:1fr}
+.st-final .card-more>div{opacity:1}
+.card-more .cap{margin:14px 0 0;font:italic 400 20px 'Instrument Serif',serif;color:#4f5a54}
+.card-more .cap span{font-size:16px;opacity:.75}
+.card-more .dear{margin:18px 0 0;font:400 15px 'Courier Prime',monospace;color:#4f5a54}
+.card-more .lead{margin:16px auto 6px;max-width:300px;font:300 15px/1.5 'DM Sans',sans-serif;color:#4f5a54}
+.card-more h1{margin:0;font:400 clamp(42px,12.5vw,60px)/1 'Instrument Serif',serif;letter-spacing:-.005em;white-space:nowrap}
+.card-more .date{margin:10px 0 0;font:italic 400 clamp(21px,6vw,26px) 'Instrument Serif',serif}
+.card-more .where{margin:6px 0 0;font:400 15px 'Courier Prime',monospace}
+.inv-events{list-style:none;margin:20px 0 0;padding:16px 0 0;border-top:1px solid var(--line);display:grid;gap:12px}
+.inv-events li{display:grid;grid-template-columns:auto auto;justify-content:center;column-gap:10px;font:400 14px/1.45 'Courier Prime',monospace;color:#3c4540}
+.inv-events b{font:600 13px 'DM Sans',sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--g);text-align:right}
+.inv-events .tm{text-align:left}
+.inv-events .vn,.inv-events .ad{grid-column:1/-1}
+.inv-events .vn{font-weight:700}
+.inv-events .ad{color:#6c756f;font-size:13px}
+.inv-rsvp{margin-top:24px;width:min(100%,300px)}
+.card-more .by{margin:8px 0 0;font:300 14px 'DM Sans',sans-serif;color:#4f5a54}
+.card-more .again{margin:10px 0 0;font-size:14px;color:#4f5a54}
+.card-more .love{margin:8px 0 26px;font:italic 400 19px 'Instrument Serif',serif;color:#4f5a54}
+
+@media (prefers-reduced-motion:reduce){.env-part,.env-flap,.sheet,.half,.qb,.card-more,.card-more>div{transition:none!important;animation:none!important}}
