@@ -48,12 +48,12 @@ export default function InviteCard({ demo }: { demo?: 'A' | 'C' } = {}) {
     const q = (ms: number, fn: () => void) => timers.current.push(window.setTimeout(fn, ms))
     setStage('opening'); sound.pop()
     q(250, () => sound.flap())
-    q(1000, () => { setStage('out'); sound.slide() })
+    q(1300, () => { setStage('out'); sound.slide() })
     if (demo) return
-    q(2000, () => setStage('center'))
-    q(2950, () => { setStage('unfold1'); sound.unfold() })
-    q(3800, () => { setStage('unfold2'); sound.unfold() })
-    q(4700, () => setStage('story'))
+    q(2300, () => setStage('center'))
+    q(3250, () => { setStage('unfold1'); sound.unfold() })
+    q(4100, () => { setStage('unfold2'); sound.unfold() })
+    q(5000, () => setStage('story'))
   }
 
   function skip() {

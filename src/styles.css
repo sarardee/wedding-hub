@@ -328,7 +328,7 @@ table.ht tfoot td{font-weight:700;background:#fbfaf3}
 .env-back{z-index:1;border-radius:6px;box-shadow:0 26px 40px -18px rgba(0,0,0,.6),0 2px 4px rgba(0,0,0,.25)}
 .env-front{z-index:3;pointer-events:none}
 .env-flap{z-index:4;height:calc(var(--eh) * .62);transform-origin:50% 0 0;transform-style:preserve-3d;transform:rotateX(0deg);
-  transition:transform .9s cubic-bezier(.45,.05,.3,1),z-index 0s linear .45s,opacity .8s ease .15s}
+  transition:transform 1.2s cubic-bezier(.4,.15,.35,1),z-index 0s linear .6s,opacity .8s ease .15s}
 .flap-face:not(.flap-in){filter:drop-shadow(0 3px 2.5px rgba(60,45,20,.22))}
 .flap-face{position:absolute;inset:0;backface-visibility:hidden}
 .flap-face.flap-in{transform:rotateX(180deg)}
