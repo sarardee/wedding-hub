@@ -45,7 +45,7 @@ Deno.serve(async req => {
       const names = (h.guests as { name: string | null }[]).map(g => g.name).filter(Boolean).join(' & ') || h.display_name
       const link = `${site}/i/${h.token}`
       const party = h.group_code === 'C'
-      const gif = `${Deno.env.get('SUPABASE_URL')}/storage/v1/object/public/email/${party ? 'card-party' : 'card'}.gif`
+      const gif = `${site}/email/${party ? 'card-party' : 'card'}.gif`
       const html = `<!doctype html><html><body style="margin:0;background:#efede0;padding:24px 12px;font-family:Georgia,serif">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">
 <table role="presentation" width="100%" style="max-width:520px;background:#133025;border-radius:18px;color:#f8f7e5" cellpadding="0" cellspacing="0">
