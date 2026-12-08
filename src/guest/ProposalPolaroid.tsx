@@ -4,7 +4,7 @@ const feFuncR = 'feFuncR', feFuncG = 'feFuncG', feFuncB = 'feFuncB'
 
 /*
   A little pencil-drawn memory inside a Polaroid: we walk up the trail, Michael kneels with the ring,
-  Sara says yes, the ring goes on, we take a selfie, and the frozen selfie sketch turns into the real photo.
+  Sara nods yes, the ring goes on, we take a selfie, and the drawing turns into the real photo.
   The story plays at 8 frames a second on purpose (a hand-drawn, stop-motion feel). Only the final
   sketch-to-photo change is smooth. Everything is drawn in one 620 x 620 SVG, the same size as the photo,
   so the last sketch lines sit exactly on top of the photograph.
@@ -20,9 +20,9 @@ const photoSrc = `${import.meta.env.BASE_URL}photos/summit-ring.jpg`
 // Scene times in seconds.
 const T = {
   walk: 0.9, walkEnd: 5.2, zoom: 5.2, zoomEnd: 6.1, turn: 6.3, kneel: 7.0, kneelEnd: 7.7, box: 7.8,
-  react: 8.5, nod: 9.3, nodEnd: 10.3, ring: 10.5, ringOn: 11.5, ringDone: 12.2, ringEnd: 12.9,
-  stand: 12.9, standEnd: 13.5, phone: 13.6, phoneUp: 14.2, flash: 15.0,
-  reveal: 15.0, revealEnd: 18.2, end: 18.5,
+  react: 8.5, nod: 9.3, nodEnd: 10.3, ring: 10.4, give: 10.9, ringOn: 11.6, ringDone: 12.1,
+  stand: 13.0, standEnd: 13.6, phone: 13.7, phoneUp: 14.3, flash: 15.1,
+  reveal: 15.1, revealEnd: 18.3, end: 18.6,
 }
 
 // ---------------------------------------------------------------- tiny maths helpers
@@ -73,7 +73,7 @@ function solve(p: Pose, w: Who) {
     const d = clamp(Math.hypot(dx, dy), 4, l1 + l2 - .01)
     const base = Math.atan2(dx, dy)
     const bend = Math.acos(clamp((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1))
-    const a1 = base + bend   // elbow drops below and behind the line to the hand
+    const a1 = base - bend   // elbow bends down, below the line from shoulder to hand
     const el: Pt = [shoulder[0] + Math.sin(a1) * l1, shoulder[1] + Math.cos(a1) * l1]
     const ux = dx / Math.hypot(dx, dy), uy = dy / Math.hypot(dx, dy)
     return [el, [shoulder[0] + ux * d, shoulder[1] + uy * d]]
@@ -91,7 +91,7 @@ function place(p: Pose, w: Who) {
 
 const P = (pts: Pt[]) => 'M' + pts.map(q => `${q[0].toFixed(1)} ${q[1].toFixed(1)}`).join('L')
 
-function Person({ p, w, extra }: { p: Pose; w: Who; extra?: (hand: Pt) => ReactNode }) {
+function Person({ p, w, extra, back }: { p: Pose; w: Who; extra?: (hand: Pt) => ReactNode; back?: (hand: Pt) => ReactNode }) {
   const { hx, hy, s } = place(p, w)
   const k = w.scale
   const legF = s.leg(p.legF), legB = s.leg(p.legB)
@@ -127,7 +127,7 @@ function Person({ p, w, extra }: { p: Pose; w: Who; extra?: (hand: Pt) => ReactN
     <g transform={`translate(${hx} ${hy}) scale(${p.face} 1)`} fill="none" strokeLinecap="round" strokeLinejoin="round">
       {/* far side */}
       {limb([s.hip, ...legB], 8 * k, PANTS, 'lb')}{shoe(legB[0], legB[1], 'sb')}
-      {limb([s.shoulder, ...armB], 7.5 * k, w.jacket, 'ab', w.tex)}{hand(armB[1], 'hb')}
+      {limb([s.shoulder, ...armB], 7.5 * k, w.jacket, 'ab', w.tex)}{hand(armB[1], 'hb')}{back?.(armB[1])}
       {/* body */}
       {limb([s.hip, s.neck], 20 * k, w.jacket, 'torso', w.tex)}
       {/* near side */}
@@ -161,7 +161,10 @@ function mix(a: Pose, b: Pose, k: number): Pose {
 }
 
 /** Where each of us is (and what we're doing) at time t. Michael kneels on his left knee, facing Sara. */
-function poses(t: number): { m: Pose; s: Pose; box: number; phone: number } {
+type Ring = 'box' | 'michael' | 'sara'
+const MEET: Pt = [420, 334]   // where Sara's hand meets Michael's for the ring
+
+function poses(t: number): { m: Pose; s: Pose; box: number; ring: Ring; phone: number } {
   const SX = 392, MX = 452   // where we stop on the summit
   if (t < T.walkEnd) {
     const k = clamp((t - T.walk) / (T.walkEnd - T.walk))
@@ -172,7 +175,7 @@ function poses(t: number): { m: Pose; s: Pose; box: number; phone: number } {
     // holding hands while we walk: Sara's front hand reaches Michael's back hand
     const mp = place(m, MICHAEL), mh = mp.s.arm(m.armB, mp.hx, mp.hy)[1]
     s.armF = { to: [mp.hx + mh[0], mp.hy + mh[1]] }
-    return { m, s, box: 0, phone: 0 }
+    return { m, s, box: 0, ring: 'box', phone: 0 }
   }
   const s0 = STAND(SX, 1)
   // Michael turns around to face Sara, steps back, kneels and opens the box.
@@ -185,10 +188,15 @@ function poses(t: number): { m: Pose; s: Pose; box: number; phone: number } {
   else if (t < T.stand) {
     m = mix(mFace, mKneel, prog(t, T.kneel, T.kneelEnd))
     if (t >= T.box) {
+      // holds the open box out towards Sara, then takes the ring out and slips it onto her finger
       const p = place(m, MICHAEL)
       const reach = prog(t, T.box, T.box + .5)
-      m.armF = { to: [p.hx - lerp(12, 36, reach), p.hy - lerp(14, 40, reach)] }
-      m.head = -14
+      const boxAt: Pt = [p.hx - lerp(12, 34, reach), p.hy - lerp(16, 36, reach)]
+      const give = prog(t, T.give, T.ringOn), back = prog(t, T.ringDone, T.ringDone + .5)
+      const on: Pt = [lerp(boxAt[0], MEET[0] + 6, give), lerp(boxAt[1], MEET[1] + 2, give)]
+      m.armF = { to: [lerp(on[0], boxAt[0] + 4, back), lerp(on[1], boxAt[1] + 8, back)] }
+      m.armB = t >= T.ring ? { to: [p.hx - 10, p.hy - 6] } : m.armB   // box tucked away in his other hand
+      m.head = t >= T.nod ? -6 : -14
     }
   } else {
     // stands up, steps closer, and leans in for the selfie
@@ -205,6 +213,11 @@ function poses(t: number): { m: Pose; s: Pose; box: number; phone: number } {
       s.eyes = 'happy'
       if (t < T.stand) m = { ...m, mouth: 'grin', eyes: n > .3 ? 'happy' : 'dot' }
     }
+    if (t >= T.nodEnd && t < T.stand) {
+      // holds out her hand for the ring, and looks down at it once it's on
+      s.armF = { to: [lerp(s0.x + 12, MEET[0], prog(t, T.nodEnd, T.give)), lerp(place(s0, SARA).hy - 4, MEET[1], prog(t, T.nodEnd, T.give))] }
+      s.head = t >= T.ringOn ? 12 : 4
+    }
   }
   if (t >= T.stand) {
     s = { ...s0, mouth: 'grin', eyes: 'happy', head: -6 }
@@ -219,6 +232,7 @@ function poses(t: number): { m: Pose; s: Pose; box: number; phone: number } {
   return {
     m, s,
     box: t >= T.box && t < T.stand ? 1 : 0,
+    ring: t < T.ring ? 'box' : t < T.ringOn ? 'michael' : 'sara',
     phone: t >= T.phone ? 1 : 0,
   }
 }
@@ -276,72 +290,22 @@ function Scenery({ t }: { t: number }) {
   )
 }
 
-function RingBox({ at }: { at: Pt }) {
+function RingBox({ at, empty = false }: { at: Pt; empty?: boolean }) {
   const [x, y] = at
   return <g transform={`translate(${x - 4} ${y - 8})`} strokeLinejoin="round">
     <rect x={-7} y={0} width={14} height={9} rx={1.5} fill={PAPER} stroke={INK} strokeWidth={1.6} />
     <path d="M-7 0L-5 -8L7 -8L7 0" fill={PAPER} stroke={INK} strokeWidth={1.6} />
-    <circle cx={0} cy={-1.5} r={3} fill="none" stroke={INK} strokeWidth={1.4} />
-    <path d="M0 -8.5l1.6 2.6l-1.6 1.3l-1.6 -1.3Z" fill={INK} />
+    {!empty && <><circle cx={0} cy={-1.5} r={3} fill="none" stroke={INK} strokeWidth={1.4} />
+    <path d="M0 -8.5l1.6 2.6l-1.6 1.3l-1.6 -1.3Z" fill={INK} /></>}
   </g>
+}
+
+function TinyRing({ at }: { at: Pt }) {
+  return <g><circle cx={at[0]} cy={at[1]} r={2.8} fill="none" stroke={INK} strokeWidth={1.3} /><path d={`M${at[0]} ${at[1] - 5.6}l1.6 2.2l-1.6 1l-1.6 -1Z`} fill="#eef3f6" stroke={INK} strokeWidth={.8} /></g>
 }
 
 function Sparkle({ x, y, s = 1 }: { x: number; y: number; s?: number }) {
   return <path d={`M${x} ${y - 12 * s}L${x + 2.5 * s} ${y - 2.5 * s}L${x + 12 * s} ${y}L${x + 2.5 * s} ${y + 2.5 * s}L${x} ${y + 12 * s}L${x - 2.5 * s} ${y + 2.5 * s}L${x - 12 * s} ${y}L${x - 2.5 * s} ${y - 2.5 * s}Z`} fill={PAPER} stroke={INK} strokeWidth={1.5} strokeLinejoin="round" />
-}
-
-// ---------------------------------------------------------------- the ring close-up
-function capsule(a: Pt, b: Pt, w: number, fill = PAPER) {
-  return <g><path d={P([a, b])} stroke={INK} strokeWidth={w + 3.4} /><path d={P([a, b])} stroke={fill} strokeWidth={w} /></g>
-}
-
-function RingCloseUp({ t }: { t: number }) {
-  const inK = prog(t, T.ring, T.ring + .4)            // Sara's hand comes in
-  const mK = prog(t, T.ring + .3, T.ringOn)            // Michael brings the ring to her fingertip
-  const onK = prog(t, T.ringOn, T.ringDone)            // ...and slides it on
-  const outK = prog(t, T.ringDone + .1, T.ringEnd - .1)
-  const sx = lerp(-160, 0, inK)
-  // Sara's left hand, back of the hand towards us, fingers pointing right. Ring finger is the third one down.
-  const knuck: Pt[] = [[236, 262], [246, 300], [244, 338], [232, 372]]
-  const tips: Pt[] = [[376, 244], [396, 296], [388, 344], [356, 388]]
-  const ring = knuck[2], tip = tips[2]
-  const along = (k: number): Pt => [lerp(tip[0] + 22, ring[0] + 42, k), lerp(tip[1] + 2, ring[1] + 4, k)]
-  const rp: Pt = onK > 0 ? along(onK) : [lerp(560, tip[0] + 22, mK), lerp(250, tip[1] + 2, mK)]
-  const mOff = outK * 220
-  return (
-    <g fill="none" strokeLinecap="round" strokeLinejoin="round">
-      <rect width={S} height={S} fill={PAPER} />
-      {/* soft summit in the background */}
-      <path d="M0 470C120 452 260 470 380 455C470 446 560 458 620 452" stroke={SOFT} strokeWidth={1.5} />
-      <path d={MOUNTAINS} transform="translate(0 120)" stroke={SOFT} strokeWidth={1.3} opacity={.7} />
-      <g transform={`translate(${sx} 0)`}>
-        {/* sleeve and hand */}
-        <path d="M-20 250C60 246 120 250 170 262L176 378C120 392 60 396 -20 392Z" fill="#77767a" stroke={INK} strokeWidth={2.2} />
-        <path d="M30 262L40 384M90 258L96 390" stroke="#55545a" strokeWidth={1.4} strokeDasharray="5 6" />
-        <path d="M170 266C200 250 232 244 252 252C262 300 262 340 248 384C220 392 196 386 176 376Z" fill={PAPER} stroke={INK} strokeWidth={2.4} />
-        {/* thumb */}
-        {capsule([214, 252], [300, 206], 26)}
-        {knuck.map((k, i) => <g key={i}>{capsule(k, tips[i], i === 3 ? 26 : 30)}</g>)}
-        {knuck.map((k, i) => <path key={'n' + i} d={`M${lerp(k[0], tips[i][0], .55)} ${lerp(k[1], tips[i][1], .55) - 9}q3 9 0 18`} stroke={SOFT} strokeWidth={1.3} />)}
-      </g>
-      {/* Michael's hand coming in from the top right, index finger and thumb pinching the ring */}
-      {mK > 0 && <g transform={`translate(${rp[0] + mOff} ${rp[1] - mOff * .5}) rotate(-30) scale(1.45)`}>
-        <path d="M150 -44L420 -44L420 50L150 50Z" fill="#dfe3e7" stroke={INK} strokeWidth={2.2} />
-        <path d="M150 -44L420 -44L420 50L150 50Z" fill="url(#pp-h1)" />
-        <path d="M152 -44C120 -50 92 -40 82 -22C76 -4 78 20 90 36C110 52 136 52 152 50Z" fill={PAPER} stroke={INK} strokeWidth={2.4} />
-        {capsule([88, 4], [62, 10], 18)}{capsule([90, 22], [66, 30], 18)}{capsule([100, 38], [80, 46], 16)}
-        {capsule([92, -18], [12, -10], 19)}
-        {capsule([104, 30], [16, 10], 21)}
-        <path d="M60 -22q4 8 0 16" stroke={SOFT} strokeWidth={1.3} />
-      </g>}
-      {/* the ring */}
-      {mK > 0 && <g>
-        <ellipse cx={rp[0]} cy={rp[1]} rx={11} ry={25} transform={`rotate(${-16} ${rp[0]} ${rp[1]})`} stroke={INK} strokeWidth={3.6} fill="none" />
-        <path d={`M${rp[0] - 8} ${rp[1] - 28}l8 -15l8 15l-8 9Z`} fill="#eef3f6" stroke={INK} strokeWidth={2} />
-      </g>}
-      {t > T.ringDone && <><Sparkle x={ring[0] + 66} y={ring[1] - 66} s={1.7} /><Sparkle x={ring[0] + 104} y={ring[1] - 36} s={1} /><Sparkle x={ring[0] + 20} y={ring[1] - 44} s={.7} /></>}
-    </g>
-  )
 }
 
 // ---------------------------------------------------------------- the component
@@ -374,10 +338,10 @@ export default function ProposalPolaroid({ play, caption = 'we said yes!', still
   const zoom = prog(t, T.zoom, T.zoomEnd)
   // after the proposal the camera eases in on our faces, towards where they sit in the photo
   const push = prog(t, T.phoneUp + .2, T.reveal + 1.8)
-  const sx = lerp(lerp(310, 300, zoom), 253, push), sy = lerp(lerp(310, 318, zoom), 262, push)
-  const cx = lerp(lerp(310, 426, zoom), 404, push), cy = lerp(lerp(310, 352, zoom), 288, push)
-  const cam = `translate(${sx} ${sy}) scale(${lerp(lerp(1, 2.05, zoom), 5, push)}) translate(${-cx} ${-cy})`
-  const closeUp = t >= T.ring && t < T.ringEnd
+  const near = prog(t, T.ring, T.give + .3) - prog(t, T.ringDone + .4, T.stand + .3)   // closer look at the ring going on
+  const sx = lerp(lerp(lerp(310, 300, zoom), 310, near), 253, push), sy = lerp(lerp(lerp(310, 318, zoom), 300, near), 262, push)
+  const cx = lerp(lerp(lerp(310, 426, zoom), 424, near), 404, push), cy = lerp(lerp(lerp(310, 352, zoom), 338, near), 288, push)
+  const cam = `translate(${sx} ${sy}) scale(${lerp(lerp(lerp(1, 2.05, zoom), 2.9, near), 5, push)}) translate(${-cx} ${-cy})`
   const reveal = clamp((t - T.reveal) / (T.revealEnd - T.reveal))
   const ps = poses(Math.min(t, T.flash))   // the selfie pose freezes while the photo comes through
 
@@ -420,14 +384,18 @@ export default function ProposalPolaroid({ play, caption = 'we said yes!', still
           <rect width={S} height={S} fill={PAPER} />
 
           {!final && <g filter={`url(#boil${boil + 1})`}>
-            {!closeUp && t < T.end && <g opacity={clamp(1 - reveal * 1.7)}>
+            {t < T.end && <g opacity={clamp(1 - reveal * 1.7)}>
               <g transform={cam}>
                 <Scenery t={t} />
-                <Person p={ps.s} w={SARA} extra={ps.phone ? hand => <rect x={hand[0] - 4} y={hand[1] - 13} width={9} height={16} rx={2} fill={INK} /> : undefined} />
-                <Person p={ps.m} w={MICHAEL} extra={ps.box ? hand => <RingBox at={[hand[0], hand[1]]} /> : undefined} />
+                <Person p={ps.s} w={SARA} extra={ps.phone ? hand => <rect x={hand[0] - 4} y={hand[1] - 13} width={9} height={16} rx={2} fill={INK} />
+                  : ps.box && ps.ring === 'sara' ? hand => <TinyRing at={hand} /> : undefined} />
+                <Person p={ps.m} w={MICHAEL} back={ps.box && ps.ring !== 'box' ? hand => <RingBox at={hand} empty /> : undefined}
+                  extra={!ps.box ? undefined : ps.ring === 'box' ? hand => <RingBox at={hand} /> : ps.ring === 'michael' ? hand => <TinyRing at={[hand[0] - 3, hand[1] - 3]} /> : undefined} />
+                {ps.box && ps.ring === 'sara' && t >= T.ringOn + .2 && <g opacity={frame % 4 < 3 ? 1 : .4}>
+                  <Sparkle x={MEET[0] + 4} y={MEET[1] - 14} s={.55} /><Sparkle x={MEET[0] + 16} y={MEET[1] - 6} s={.35} /><Sparkle x={MEET[0] - 8} y={MEET[1] - 10} s={.3} />
+                </g>}
               </g>
             </g>}
-            {closeUp && <RingCloseUp t={t} />}
           </g>}
 
           {/* the real photo comes through the sketch, first in pencil greys, then in colour */}
