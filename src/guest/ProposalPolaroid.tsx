@@ -19,10 +19,10 @@ const photoSrc = `${import.meta.env.BASE_URL}photos/summit-ring.jpg`
 
 // Scene times in seconds.
 const T = {
-  walk: 0.9, walkEnd: 5.2, zoom: 5.2, zoomEnd: 6.1, turn: 6.3, kneel: 7.0, kneelEnd: 7.7, box: 7.8,
-  react: 8.5, nod: 9.3, nodEnd: 10.3, ring: 10.4, give: 10.9, ringOn: 11.6, ringDone: 12.1,
-  stand: 13.0, standEnd: 13.6, phone: 13.7, phoneUp: 14.3, flash: 15.1,
-  reveal: 15.1, revealEnd: 18.3, end: 18.6,
+  walk: 0.9, walkEnd: 3.2, zoom: 3.2, zoomEnd: 4.1, turn: 4.3, kneel: 5.0, kneelEnd: 5.7, box: 5.8,
+  react: 6.5, nod: 7.3, nodEnd: 8.3, ring: 8.4, give: 8.9, ringOn: 9.6, ringDone: 10.1,
+  stand: 11.0, standEnd: 11.6, phone: 11.7, phoneUp: 12.3, flash: 13.1,
+  reveal: 13.1, revealEnd: 16.3, end: 16.6,
 }
 
 // ---------------------------------------------------------------- tiny maths helpers
@@ -168,7 +168,7 @@ function poses(t: number): { m: Pose; s: Pose; box: number; ring: Ring; phone: n
   const SX = 392, MX = 452   // where we stop on the summit
   if (t < T.walkEnd) {
     const k = clamp((t - T.walk) / (T.walkEnd - T.walk))
-    const mx = lerp(48, 436, k), ph = (t - T.walk) * Math.PI * 3.1
+    const mx = lerp(200, 436, k), ph = (t - T.walk) * Math.PI * 3.6
     const moving = k > 0 && k < 1
     const m = moving ? walkPose(mx, ph) : STAND(mx, 1)
     const s = moving ? walkPose(mx - 44, ph + .5) : STAND(mx - 44, 1)
