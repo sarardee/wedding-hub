@@ -85,7 +85,7 @@ export default function InviteCard({ demo }: { demo?: 'A' | 'C' } = {}) {
           <div className="env-part env-front" aria-hidden="true"><EnvelopeFront /></div>
           <div className="env-part env-flap" aria-hidden="true">
             <div className="flap-face"><svg viewBox="0 0 400 170" preserveAspectRatio="none"><path d="M0 0H400L214 162Q200 172 186 162Z" fill="url(#env-paper)" stroke="rgba(90,70,40,.18)" /></svg></div>
-            <div className="flap-face flap-in"><svg viewBox="0 0 400 170" preserveAspectRatio="none"><path d="M0 0H400L214 162Q200 172 186 162Z" fill="#16302a" /><path d="M0 0H400L214 162Q200 172 186 162Z" fill="url(#env-dots)" /></svg></div>
+            <div className="flap-face flap-in"><svg viewBox="0 0 400 170" preserveAspectRatio="none"><path d="M0 0H400L214 162Q200 172 186 162Z" fill="url(#env-inside)" stroke="rgba(90,70,40,.18)" /></svg></div>
           </div>
           <button type="button" className="env-part env-seal" onClick={open} aria-label="Open your invitation" disabled={stage !== 'sealed'}><Seal /></button>
         </>}
@@ -103,7 +103,7 @@ export default function InviteCard({ demo }: { demo?: 'A' | 'C' } = {}) {
             <span className="crease v" /><span className="crease h" />
           </div>
           <div className="card-more"><div>
-            <p className="cap">we said yes! <span>· Pump Peak</span></p>
+            <button type="button" className="linkbtn again" onClick={() => { setStill(false); setReplay(r => r + 1) }} tabIndex={stage === 'final' ? 0 : -1}>↻ watch our story again</button>
             {names && <p className="dear">dear {names},</p>}
             <p className="lead">{party ? 'we got married! come celebrate with us at' : 'together with our families, we invite you to the wedding of'}</p>
             <h1>{couple}</h1>
@@ -113,7 +113,6 @@ export default function InviteCard({ demo }: { demo?: 'A' | 'C' } = {}) {
               {data.unlocked ? 'See your reply & the details' : 'RSVP & all the details'}
             </button>
             <p className="by">{data.unlocked ? 'you’ve already replied, thank you!' : s.rsvp_deadline ? `please reply by ${prettyDate(s.rsvp_deadline).replace(/^\w+, /, '')}` : 'details & RSVP inside'}</p>
-            <button type="button" className="linkbtn again" onClick={() => { setStill(false); setReplay(r => r + 1) }} tabIndex={stage === 'final' ? 0 : -1}>↻ watch our story again</button>
             <p className="love">with love, {couple}</p>
           </div></div>
         </article>}
@@ -136,7 +135,7 @@ function EventList({ events, city, unlocked, party }: { events: GuestEvent[]; ci
         <li key={e.key}>
           <b>{label(e.name)}</b><span className="tm">{e.time_label}</span>
           <span className="vn">{e.venue_name}</span>
-          <span className="ad">{e.address ? e.address.split('\n')[0] : unlocked ? city : 'address shared after you RSVP'}</span>
+          {e.address && <span className="ad">{e.address.split('\n')[0]}</span>}
         </li>
       ))}
     </ul>
@@ -149,10 +148,10 @@ function EnvelopeBack() {
     <svg viewBox="0 0 400 272" preserveAspectRatio="none">
       <defs>
         <linearGradient id="env-paper" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#f6efdf" /><stop offset="1" stopColor="#eee4cf" /></linearGradient>
-        <pattern id="env-dots" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.2" fill="#ffcae0" opacity=".55" /><circle cx="10" cy="10" r="1" fill="#f8f7e5" opacity=".35" /></pattern>
+        <linearGradient id="env-inside" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#e3d8c0" /><stop offset="1" stopColor="#ebe2cd" /></linearGradient>
       </defs>
-      <rect width="400" height="272" rx="6" fill="#16302a" />
-      <rect width="400" height="272" rx="6" fill="url(#env-dots)" />
+      <rect width="400" height="272" rx="6" fill="url(#env-inside)" />
+      <rect width="400" height="40" fill="rgba(60,45,20,.10)" />
     </svg>
   )
 }
