@@ -33,7 +33,7 @@ export default function InviteCard({ demo }: { demo?: 'A' | 'C' } = {}) {
     at(150, () => setStep(1))                       // doodles start drawing
     const t0 = 900
     for (let i = 1; i <= hi.length; i++) at(t0 + i * 55, () => setTyped(hi.slice(0, i)))
-    const t1 = Math.max(t0 + hi.length * 55 + 350, 3600)   // let the sketch finish first
+    const t1 = Math.max(t0 + hi.length * 55 + 350, 4200)   // let the sketch finish first
     at(t1, () => setStep(2))                        // names
     at(t1 + 800, () => setStep(3))                  // getting married
     at(t1 + 1600, () => setStep(4))                 // date
