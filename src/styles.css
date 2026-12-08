@@ -224,6 +224,6 @@ table.ht tfoot td{font-weight:700;background:#fbfaf3}
 .icard .dt,.hero .dt{letter-spacing:.04em}
 .pola figcaption{font-style:italic;font-size:19px}
 .sub,.card-cta small,.hero .by{font-family:'DM Sans',sans-serif;font-weight:300}
-.sketch{display:block;width:auto;max-width:86%;height:clamp(150px,25vh,200px);margin:0 auto 14px;fill:none;stroke:var(--c);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
+.sketch{display:block;width:auto;max-width:86%;height:clamp(170px,28vh,230px);margin:0 auto 14px;fill:none;stroke:var(--c);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
 .sketch path{vector-effect:non-scaling-stroke}
 .tl p{font-size:15px;line-height:1.55}
