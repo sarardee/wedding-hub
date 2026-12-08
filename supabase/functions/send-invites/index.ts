@@ -48,12 +48,12 @@ Deno.serve(async req => {
       const gif = `${site}/email/${party ? 'card-party' : 'card'}.gif`
       const html = `<!doctype html><html><body style="margin:0;background:#efede0;padding:24px 12px;font-family:Georgia,serif">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">
-<table role="presentation" width="100%" style="max-width:520px;background:#133025;border-radius:18px;color:#f8f7e5" cellpadding="0" cellspacing="0">
+<table role="presentation" width="100%" style="max-width:520px;background:#0c1f17;border-radius:18px;color:#f8f7e5" cellpadding="0" cellspacing="0">
 <tr><td style="padding:28px 28px 0;text-align:center;font-family:'Courier New',monospace;font-size:16px;color:#dfe2d2">dear ${esc(names.toLowerCase())},</td></tr>
 <tr><td align="center" style="padding:16px 20px 0"><a href="${link}"><img src="${gif}" width="440" alt="${party ? 'Sara & Michael just got married! Saturday, April 10, 2027' : 'Sara & Michael are getting married! Saturday, April 10, 2027'}" style="display:block;width:100%;max-width:440px;border-radius:12px;border:0"></a></td></tr>
 <tr><td style="padding:22px 30px 0;text-align:center;font-size:19px;line-height:1.5">${esc(t?.greeting ?? '')}</td></tr>
 <tr><td style="padding:12px 30px 0;text-align:center;font-family:'Courier New',monospace;font-size:15px;line-height:1.6;color:#dfe2d2">${esc(t?.body ?? '')}</td></tr>
-<tr><td align="center" style="padding:26px 20px 30px"><a href="${link}" style="display:inline-block;background:#f8f7e5;color:#133025;text-decoration:none;font-family:Arial,sans-serif;font-weight:bold;font-size:18px;padding:16px 34px;border-radius:999px">Open your invitation</a></td></tr>
+<tr><td align="center" style="padding:26px 20px 30px"><a href="${link}" style="display:inline-block;background:#f8f7e5;color:#0c1f17;text-decoration:none;font-family:Arial,sans-serif;font-weight:bold;font-size:18px;padding:16px 34px;border-radius:999px">Open your invitation</a></td></tr>
 <tr><td style="padding:0 30px 28px;text-align:center;font-family:'Courier New',monospace;font-size:13px;color:#b9c0b0">This link is just for you. Questions? Text Sara or Michael.<br>with love, ${esc(String(s.couple ?? 'Sara & Michael'))}</td></tr>
 </table></td></tr></table></body></html>`
       const text = `${names},\n\n${t?.greeting ?? ''}\n\n${t?.body ?? ''}\n\nOpen your invitation: ${link}\n\nLove, ${s.couple ?? 'Sara & Michael'}`

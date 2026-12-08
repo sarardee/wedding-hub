@@ -40,7 +40,7 @@ export const Flower = (p: { on: boolean; delay?: number; style?: CSSProperties }
     <path d="M35 78C34 56 30 40 20 26M33 54c8-6 16-8 26-6M28 40c-8-6-16-6-22-2" />
     <g className="fill" stroke="none">
       <circle cx="18" cy="22" r="6" fill="#ffcae0" /><circle cx="24" cy="18" r="5" fill="#ffcae0" />
-      <circle cx="20" cy="20" r="2.2" fill="#f4f0a3" /><circle cx="60" cy="47" r="5" fill="#f4f0a3" /><circle cx="60" cy="47" r="1.8" fill="#133025" />
+      <circle cx="20" cy="20" r="2.2" fill="#f4f0a3" /><circle cx="60" cy="47" r="5" fill="#f4f0a3" /><circle cx="60" cy="47" r="1.8" fill="#0c1f17" />
     </g>
   </Doodle>
 )

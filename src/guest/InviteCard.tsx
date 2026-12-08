@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { Disco, Flower, Glasses, Heart, Rings, Sparkle, Squiggle } from './Doodles'
+import CoupleSketch from './CoupleSketch'
 import { Portal, greetingNames, useGuest } from './useGuest'
 
 /** The digital invitation: doodles draw themselves, the greeting types out, then names, date and the button to the details. */
@@ -32,7 +33,7 @@ export default function InviteCard({ demo }: { demo?: 'A' | 'C' } = {}) {
     at(150, () => setStep(1))                       // doodles start drawing
     const t0 = 900
     for (let i = 1; i <= hi.length; i++) at(t0 + i * 55, () => setTyped(hi.slice(0, i)))
-    const t1 = t0 + hi.length * 55 + 350
+    const t1 = Math.max(t0 + hi.length * 55 + 350, 3600)   // let the sketch finish first
     at(t1, () => setStep(2))                        // names
     at(t1 + 800, () => setStep(3))                  // getting married
     at(t1 + 1600, () => setStep(4))                 // date
@@ -66,11 +67,8 @@ export default function InviteCard({ demo }: { demo?: 'A' | 'C' } = {}) {
         <Flower on={on(1)} delay={0.5} style={{ left: 14, bottom: 22, width: 52 }} />
         <Heart on={on(3)} delay={0.2} style={{ left: 30, top: '44%', width: 22, stroke: '#ffcae0' }} />
 
+        <CoupleSketch on={on(1)} delay={0.2} />
         <p className="hi">{typed}{step < 2 && <span className="caret" />}</p>
-        <figure className={`pola drop ${on(2) ? 'on' : ''}`} aria-hidden="true">
-          <img src={`${import.meta.env.BASE_URL}photos/summit-sq.jpg`} alt="" width={240} height={240} />
-          <figcaption>yes!!</figcaption>
-        </figure>
         <h1 className={`reveal ${on(2) ? 'on' : ''}`}>{data.settings.couple || 'Sara & Michael'}</h1>
         <p className={`gm reveal ${on(3) ? 'on' : ''}`}>{party ? 'just got married!' : 'are getting married!'}</p>
         <Squiggle on={on(3)} delay={0.3} style={{ position: 'relative', width: 140, marginTop: 6 }} />
