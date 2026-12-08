@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import ProposalPolaroid from './ProposalPolaroid'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { Disco, Flower, Glasses, Heart, Rings, Sparkle, Squiggle } from './Doodles'
@@ -66,10 +67,9 @@ export default function InviteCard({ demo }: { demo?: 'A' | 'C' } = {}) {
         <Flower on={on(1)} delay={0.5} style={{ left: 14, bottom: 22, width: 52 }} />
         <Heart on={on(3)} delay={0.2} style={{ left: 30, top: '44%', width: 22, stroke: '#ffcae0' }} />
 
-        <figure className={`pola taped ${on(1) ? 'on' : ''}`}>
-          <img src={`${import.meta.env.BASE_URL}photos/summit-ring.jpg`} alt="Sara and Michael on a mountaintop, Sara showing her engagement ring" />
-          <figcaption>we said yes!</figcaption>
-        </figure>
+        <div className={`pp-card taped ${on(1) ? 'on' : ''}`}>
+          <ProposalPolaroid play={on(1)} still={!!demo} />
+        </div>
         <p className="hi">{typed}{step < 2 && <span className="caret" />}</p>
         <h1 className={`reveal ${on(2) ? 'on' : ''}`}>{data.settings.couple || 'Sara & Michael'}</h1>
         <p className={`gm reveal ${on(3) ? 'on' : ''}`}>{party ? 'just got married!' : 'are getting married!'}</p>

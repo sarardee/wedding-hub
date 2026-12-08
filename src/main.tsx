@@ -5,6 +5,7 @@ import './styles.css'
 import Home from './guest/Home'
 import InviteCard from './guest/InviteCard'
 import Portal from './guest/Portal'
+import { ProposalDemo } from './guest/ProposalPolaroid'
 import HostApp from './host/HostApp'
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
@@ -15,6 +16,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
         <Route path="/i/:token" element={<InviteCard />} />
         <Route path="/card-demo" element={<InviteCard demo="A" />} />
         <Route path="/card-demo/party" element={<InviteCard demo="C" />} />
+        <Route path="/proposal" element={<ProposalDemo />} />
         <Route path="/w/:token" element={<Portal />} />
         <Route path="/host/*" element={<HostApp />} />
         <Route path="*" element={<Home />} />
