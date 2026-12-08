@@ -5,6 +5,8 @@ import { Flower, Glasses, Sparkle } from './Doodles'
 import { NotFound } from './InviteCard'
 import { GuestEvent, Portal as P, greetingNames, prettyDate, useGuest } from './useGuest'
 
+const photo = `${import.meta.env.BASE_URL}photos/`
+
 export default function Portal() {
   const { token } = useParams()
   const { data, setData, state } = useGuest(token)
@@ -56,6 +58,11 @@ export default function Portal() {
       </div></nav>
 
       <main>
+        <figure className="band">
+          <img src={`${photo}walk-bw.jpg`} alt={`${s.couple || 'Sara & Michael'}, laughing and walking hand in hand down a palm-lined street`} width={1600} height={1097} loading="eager" />
+          <figcaption>can’t wait to celebrate with you</figcaption>
+        </figure>
+
         <section className="s" id="day"><div className="wrap">
           <h2 className="h">The day</h2>
           <p className="sub">{prettyDate(s.wedding_date)}</p>
@@ -109,6 +116,10 @@ export default function Portal() {
       </main>
 
       <footer className="ft">
+        <div className="polas" aria-hidden="true">
+          <figure className="pola"><img src={`${photo}walk-color.jpg`} alt="" loading="lazy" width={900} height={1200} /><figcaption>us, mid-laugh</figcaption></figure>
+          <figure className="pola"><img src={`${photo}summit.jpg`} alt="" loading="lazy" width={900} height={1200} /><figcaption>we said yes!</figcaption></figure>
+        </div>
         <p className="love">with love, {s.couple || 'Sara & Michael'}</p>
         <p>04 · 10 · 27</p>
         <p className="small">{s.contact_note}</p>

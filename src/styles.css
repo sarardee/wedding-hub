@@ -123,7 +123,7 @@ details.qa p{margin:0 0 18px;color:#3c4540;white-space:pre-line}
 .tag{display:inline-block;font:600 12px 'DM Sans';text-transform:uppercase;letter-spacing:.06em;background:var(--c2);color:var(--g);border-radius:6px;padding:2px 8px;margin-right:8px}
 .photos-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 .photos-grid img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;display:block}
-footer.ft{background-color:var(--g);background-image:var(--grain);color:#cfd3c2;text-align:center;padding:10px 22px 60px;font:400 16px 'Courier Prime',monospace}
+footer.ft{background-color:var(--g);background-image:var(--grain);color:#cfd3c2;text-align:center;padding:44px 22px 60px;font:400 16px 'Courier Prime',monospace}
 footer.ft .love{font:700 40px/1 'Amatic SC',cursive;letter-spacing:.05em;color:var(--c);margin:0 0 6px}
 .center-msg{min-height:100svh;display:grid;place-items:center;text-align:center;padding:30px;background-color:var(--g);background-image:var(--grain);color:var(--c)}
 .center-msg h1{font:700 clamp(48px,12vw,80px)/1 'Amatic SC',cursive;letter-spacing:.05em;margin:0 0 10px}
@@ -201,3 +201,18 @@ table.ht tfoot td{font-weight:700;background:#fbfaf3}
 .modal .panel h2{font:600 17px 'DM Sans',sans-serif;letter-spacing:0;margin:0 0 10px}
 .row>.pill{flex:none}
 @media print{.host-side,.toolbar,.menu-btn{display:none!important}.host{display:block}}
+
+/* ---------------- photos ---------------- */
+.pola{margin:0;background:var(--paper);padding:7px 7px 4px;border-radius:3px;box-shadow:0 14px 28px -12px rgba(0,0,0,.55);transform:rotate(-4deg)}
+.pola img{display:block;width:100%;height:auto;aspect-ratio:3/4;object-fit:cover;border-radius:1px;background:var(--c2)}
+.pola figcaption{font:700 22px/1.3 'Amatic SC',cursive;letter-spacing:.05em;color:var(--g);text-align:center;padding:2px 0 1px}
+.icard .pola{width:clamp(104px,30vw,132px);margin:0 0 16px;transform:translateY(-26px) rotate(-16deg);opacity:0;transition:opacity .5s ease,transform .8s cubic-bezier(.2,1.5,.4,1)}
+.icard .pola img{aspect-ratio:1}
+.icard .pola.on{opacity:1;transform:rotate(-5deg)}
+.band{margin:0;position:relative;background:var(--g)}
+.band img{display:block;width:100%;height:auto;max-height:78vh;object-fit:cover;object-position:50% 40%}
+.band figcaption{position:absolute;left:0;right:0;bottom:0;padding:40px 18px 16px;text-align:center;font:700 clamp(30px,8vw,48px)/1 'Amatic SC',cursive;letter-spacing:.05em;color:var(--c);background:linear-gradient(transparent,rgba(19,48,37,.78))}
+.polas{display:flex;justify-content:center;gap:clamp(14px,5vw,34px);margin:6px auto 30px;padding:0 18px}
+.polas .pola{width:min(44vw,230px)}
+.polas .pola:nth-child(2){transform:rotate(4deg) translateY(10px)}
+@media (prefers-reduced-motion:reduce){.icard .pola{transition:none}}

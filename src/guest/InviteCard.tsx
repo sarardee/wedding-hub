@@ -54,7 +54,7 @@ export default function InviteCard({ demo }: { demo?: 'A' | 'C' } = {}) {
 
   return (
     <div className={`card-stage ${step >= 6 ? 'done' : ''}`} onClick={skip}>
-      {step < 6 && <button className="skip" onClick={skip}>Skip ›</button>}
+      {step < 6 && !demo && <button className="skip" onClick={skip}>Skip ›</button>}
       {step >= 6 && !reduce && !demo && <Confetti />}
       <div className="icard" role="main" aria-label={`Invitation to ${data.settings.couple || 'our wedding'}`}>
         <Sparkle on={on(1)} style={{ left: 18, top: 20, width: 40 }} />
@@ -67,6 +67,10 @@ export default function InviteCard({ demo }: { demo?: 'A' | 'C' } = {}) {
         <Heart on={on(3)} delay={0.2} style={{ left: 30, top: '44%', width: 22, stroke: '#ffcae0' }} />
 
         <p className="hi">{typed}{step < 2 && <span className="caret" />}</p>
+        <figure className={`pola drop ${on(2) ? 'on' : ''}`} aria-hidden="true">
+          <img src={`${import.meta.env.BASE_URL}photos/summit-sq.jpg`} alt="" width={240} height={240} />
+          <figcaption>yes!!</figcaption>
+        </figure>
         <h1 className={`reveal ${on(2) ? 'on' : ''}`}>{data.settings.couple || 'Sara & Michael'}</h1>
         <p className={`gm reveal ${on(3) ? 'on' : ''}`}>{party ? 'just got married!' : 'are getting married!'}</p>
         <Squiggle on={on(3)} delay={0.3} style={{ position: 'relative', width: 140, marginTop: 6 }} />
