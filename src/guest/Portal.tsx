@@ -32,7 +32,7 @@ export default function Portal() {
     <>
       <header className="hero">
         <Sparkle on style={{ left: '6%', top: 26, width: 50 }} />
-        <Glasses on delay={0.3} style={{ right: '5%', bottom: 24, width: 74 }} />
+        <Glasses on delay={0.3} style={{ right: '4%', top: 22, width: 58 }} />
         <Flower on delay={0.5} style={{ left: '5%', bottom: 28, width: 54 }} />
         <p className="hi">dear {greetingNames(data).toLowerCase()},</p>
         <h1>{s.couple || 'Sara & Michael'}</h1>
@@ -54,7 +54,7 @@ export default function Portal() {
         {unlocked && <a href="#requests">Requests</a>}
         {showGifts && <a href="#gifts">Gifts</a>}
         {showPhotos && <a href="#photos">Photos</a>}
-        <a href="#rsvp" className="rs">RSVP</a>
+        <a href="#rsvp">RSVP</a>
       </div></nav>
 
       <main>
@@ -93,7 +93,7 @@ export default function Portal() {
           <h2 className="h">Good to know</h2>
           <p className="sub">tap a question to see the answer</p>
           {faqs.map(f => <details className="qa" key={f.id}><summary>{f.title}</summary><p>{f.body}</p></details>)}
-          <details className="qa"><summary>I have a question that isn’t here.</summary><p>{s.contact_note || 'Just text or call Sara or Michael.'}</p></details>
+          <AskBox token={token} data={data} />
         </div></section>
 
         {unlocked && <Requests token={token} data={data} onData={setData} />}
@@ -111,7 +111,8 @@ export default function Portal() {
           <p className="sub">please reply by {prettyDate(s.rsvp_deadline)}</p>
           {unlocked && !editing
             ? <Thanks data={data} onEdit={() => setEditing(true)} />
-            : <RsvpForm token={token} data={data} onDone={d => { setData(d); setEditing(false); setTimeout(() => document.getElementById('rsvp')?.scrollIntoView(), 50) }} />}
+            : <RsvpForm key={data.guests.map(g => g.id).join()} token={token} data={data} onDone={d => { setData(d); setEditing(false); setTimeout(() => document.getElementById('rsvp')?.scrollIntoView(), 50) }} />}
+          <SplitInvite token={token} data={data} onData={setData} />
         </div></section>
       </main>
 
@@ -170,11 +171,33 @@ function Teaser() {
 
 function Countdown({ iso }: { iso: string | null | undefined }) {
   const [now, setNow] = useState(Date.now())
-  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 30000); return () => clearInterval(t) }, [])
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t) }, [])
   const target = iso ? new Date(iso).getTime() : new Date('2027-04-10T13:00:00-07:00').getTime()
   const ms = Math.max(0, target - now)
-  const parts: [number, string][] = [[Math.floor(ms / 864e5), 'days'], [Math.floor(ms / 36e5) % 24, 'hours'], [Math.floor(ms / 6e4) % 60, 'minutes']]
-  return <div className="cd" aria-label="Countdown">{parts.map(([n, l]) => <div key={l}><b>{n}</b><small>{l}</small></div>)}</div>
+  const parts: [number, string, number][] = [[Math.floor(ms / 864e5), 'days', 3], [Math.floor(ms / 36e5) % 24, 'hours', 2], [Math.floor(ms / 6e4) % 60, 'minutes', 2], [Math.floor(ms / 1e3) % 60, 'seconds', 2]]
+  const label = `${parts[0][0]} days, ${parts[1][0]} hours and ${parts[2][0]} minutes to go`
+  return (
+    <div className="cd" role="timer" aria-label={label}>
+      {parts.map(([n, l, w]) => (
+        <div key={l} aria-hidden="true">
+          <b>{String(n).padStart(w, '0').split('').map((d, i) => <Digit key={i} d={d} />)}</b>
+          <small>{l}</small>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+/** One digit that rolls: the old number drops out of view as the new one drops in from above. */
+function Digit({ d }: { d: string }) {
+  const [shown, setShown] = useState<{ cur: string; prev: string | null; n: number }>({ cur: d, prev: null, n: 0 })
+  useEffect(() => { setShown(s => (s.cur === d ? s : { cur: d, prev: s.cur, n: s.n + 1 })) }, [d])
+  return (
+    <span className="dg">
+      {shown.prev !== null && <span key={'p' + shown.n} className="out">{shown.prev}</span>}
+      <span key={'c' + shown.n} className={shown.n ? 'in' : ''}>{shown.cur}</span>
+    </span>
+  )
 }
 
 type Answers = Record<string, { responses: Record<string, boolean | undefined>; dietary: string; name: string }>
@@ -182,21 +205,25 @@ type Answers = Record<string, { responses: Record<string, boolean | undefined>; 
 function RsvpForm({ token, data, onDone }: { token: string; data: P; onDone: (d: P) => void }) {
   const evs = data.events
   const [a, setA] = useState<Answers>(() => Object.fromEntries(data.guests.map(g => [g.id, { responses: { ...g.responses }, dietary: g.dietary ?? '', name: g.name ?? '' }])))
+  const [diet, setDiet] = useState<Record<string, boolean>>({})
   const [song, setSong] = useState('')
   const [msg, setMsg] = useState('')
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
+  const guests = data.guests.filter(g => a[g.id])
 
   const set = (id: string, patch: Partial<Answers[string]>) => setA(p => ({ ...p, [id]: { ...p[id], ...patch } }))
   const answer = (id: string, ev: string, v: boolean) => setA(p => ({ ...p, [id]: { ...p[id], responses: { ...p[id].responses, [ev]: v } } }))
+  const everyone = (v: boolean) => setA(p => Object.fromEntries(Object.entries(p).map(([id, x]) => [id, { ...x, responses: Object.fromEntries(evs.map(e => [e.key, v])) }])))
+  const short = (n: string) => { const t = n.replace(/^The /, ''); return t[0].toUpperCase() + t.slice(1) }
 
   async function submit(e: FormEvent) {
     e.preventDefault()
-    const missing = data.guests.some(g => evs.some(ev => typeof a[g.id].responses[ev.key] !== 'boolean'))
+    const missing = guests.some(g => evs.some(ev => typeof a[g.id].responses[ev.key] !== 'boolean'))
     if (missing) { setErr('Please answer yes or no for everyone above.'); return }
     setBusy(true); setErr('')
     const payload = {
-      guests: data.guests.map(g => ({ id: g.id, name: a[g.id].name, dietary: a[g.id].dietary, responses: a[g.id].responses })),
+      guests: guests.map(g => ({ id: g.id, name: a[g.id].name, dietary: a[g.id].dietary, responses: a[g.id].responses })),
       song, message: msg,
     }
     const { data: d, error } = await supabase.rpc('guest_submit_rsvp', { p_token: token, p_data: payload })
@@ -207,36 +234,149 @@ function RsvpForm({ token, data, onDone }: { token: string; data: P; onDone: (d:
 
   return (
     <form className="f" onSubmit={submit} noValidate>
-      {data.guests.map(g => (
-        <div className="person" key={g.id}>
-          {g.is_plus_one && !g.name
-            ? <><h3>Your plus-one</h3>
-                <label style={{ marginTop: 4 }}>Their name <small>(optional)</small>
-                  <input value={a[g.id].name} onChange={e => set(g.id, { name: e.target.value })} autoComplete="off" /></label></>
-            : <h3>{g.name}</h3>}
-          {evs.map(ev => (
-            <div className="q" key={ev.key}>
-              <span>{ev.name} <small style={{ fontWeight: 400, opacity: .8 }}>· {ev.time_label}</small></span>
-              <div className="yn" role="group" aria-label={`${g.name ?? 'Plus-one'}: ${ev.name}`}>
-                <button type="button" aria-pressed={a[g.id].responses[ev.key] === true} onClick={() => answer(g.id, ev.key, true)}>Can’t wait!</button>
-                <button type="button" aria-pressed={a[g.id].responses[ev.key] === false} onClick={() => answer(g.id, ev.key, false)}>Sadly, can’t make it</button>
-              </div>
+      <p className="evlegend">{evs.map(ev => <span key={ev.key}><b>{short(ev.name)}</b> {ev.time_label}</span>)}</p>
+      {guests.length > 1 && <div className="quick">
+        <span>Quick answer for everyone:</span>
+        <button type="button" onClick={() => everyone(true)}>All yes!</button>
+        <button type="button" onClick={() => everyone(false)}>None of us can make it</button>
+      </div>}
+      <div className="ppl" style={{ ['--n' as string]: evs.length }}>
+        <div className="pp-h" aria-hidden="true">{evs.map(ev => <span key={ev.key}>{short(ev.name)}</span>)}</div>
+        {guests.map(g => (
+          <div className="pp" key={g.id}>
+            <div className="pn">
+              {g.is_plus_one && !g.name
+                ? <input value={a[g.id].name} onChange={e => set(g.id, { name: e.target.value })} placeholder="Your plus-one’s name (optional)" aria-label="Your plus-one’s name (optional)" autoComplete="off" />
+                : <h3>{g.name}</h3>}
+              {!(diet[g.id] || a[g.id].dietary) && <button type="button" className="linkbtn diet-t" onClick={() => setDiet(d => ({ ...d, [g.id]: true }))}>+ dietary needs</button>}
             </div>
-          ))}
-          <label>Any food allergies or dietary needs? <small>(optional)</small>
-            <input value={a[g.id].dietary} onChange={e => set(g.id, { dietary: e.target.value })} placeholder="For example: no nuts, vegetarian" autoComplete="off" /></label>
-        </div>
-      ))}
+            <div className="evs">
+              {evs.map(ev => (
+                <div className="ev" key={ev.key}>
+                  <div className="yn sm" role="group" aria-label={`${g.name ?? 'Plus-one'}: ${ev.name}`}>
+                    <button type="button" aria-pressed={a[g.id].responses[ev.key] === true} onClick={() => answer(g.id, ev.key, true)}>Yes</button>
+                    <button type="button" aria-pressed={a[g.id].responses[ev.key] === false} onClick={() => answer(g.id, ev.key, false)}>No</button>
+                  </div>
+                </div>
+              ))}
+            </div>
+            {(diet[g.id] || a[g.id].dietary) && <input className="diet" value={a[g.id].dietary} onChange={e => set(g.id, { dietary: e.target.value })} placeholder="Allergies or dietary needs, e.g. no nuts" aria-label={`Food allergies or dietary needs for ${g.name ?? 'plus-one'}`} autoComplete="off" autoFocus={diet[g.id] && !a[g.id].dietary} />}
+          </div>
+        ))}
+      </div>
       {evs.some(e => e.key === 'party') && <>
         <label htmlFor="sg">A song that gets you on the dance floor <small>(optional)</small></label>
         <input id="sg" value={song} onChange={e => setSong(e.target.value)} autoComplete="off" />
       </>}
-      <label htmlFor="msg">Anything else you want to tell us? <small>(optional: a note, a dad joke)</small></label>
+      <label htmlFor="msg">Anything else you want to tell us? <small>(optional)</small></label>
       <textarea id="msg" value={msg} onChange={e => setMsg(e.target.value)} />
       {err && <div className="err" role="alert">{err}</div>}
       <button className="btn btn-light send" type="submit" disabled={busy}>{busy ? 'Sending…' : 'Send our reply'}</button>
       <p className="note">{data.settings.contact_note}</p>
     </form>
+  )
+}
+
+/** Lets one invite give some of its people their own invite, emailed to them, so they can reply themselves. */
+function SplitInvite({ token, data, onData }: { token: string; data: P; onData: (d: P) => void }) {
+  const [open, setOpen] = useState(false)
+  const [pick, setPick] = useState<Set<string>>(new Set())
+  const [email, setEmail] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null)
+  if (data.guests.length < 2 && !msg) return null
+  const names = data.guests.filter(g => pick.has(g.id)).map(g => g.name || 'your plus-one').join(' & ')
+  const toggle = (id: string) => setPick(p => { const n = new Set(p); n.has(id) ? n.delete(id) : n.add(id); return n })
+
+  async function send(e: FormEvent) {
+    e.preventDefault()
+    if (!pick.size) { setMsg({ ok: false, t: 'Choose who should get their own invite.' }); return }
+    if (pick.size >= data.guests.length) { setMsg({ ok: false, t: 'At least one person needs to stay on your invite.' }); return }
+    setBusy(true); setMsg(null)
+    const { data: id, error } = await supabase.rpc('guest_split_invite', { p_token: token, p_guest_ids: [...pick], p_email: email })
+    if (error) { setBusy(false); setMsg({ ok: false, t: errText(error) }); return }
+    const { data: r } = await supabase.functions.invoke('send-invites', { body: { split: { token, household_id: id } } })
+    const { data: d } = await supabase.rpc('guest_portal', { p_token: token })
+    setBusy(false)
+    if (d) onData(d as P)
+    setMsg({ ok: true, t: r?.sent ? `Done! We emailed ${names} their own invite at ${email.trim()}.` : `Done! ${names} now has their own invite. We’ll email it to ${email.trim()} soon.` })
+    setPick(new Set()); setEmail(''); setOpen(false)
+  }
+
+  return (
+    <div className="split">
+      {msg?.ok && <p className="ok" role="status">{msg.t}</p>}
+      {!open
+        ? data.guests.length > 1 && <button type="button" className="linkbtn" onClick={() => { setOpen(true); setMsg(null) }}>Someone here would rather reply on their own? Send them their own invite</button>
+        : <form onSubmit={send} className="split-f">
+            <p>Who should get their own invite? They’ll get an email with their own link, and they won’t show on yours anymore.</p>
+            <div className="chips">{data.guests.map(g => (
+              <label key={g.id} className={pick.has(g.id) ? 'on' : ''}><input type="checkbox" checked={pick.has(g.id)} onChange={() => toggle(g.id)} />{g.name || 'Your plus-one'}</label>
+            ))}</div>
+            <input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder={names ? `${names.split(' & ')[0]}’s email` : 'Their email'} aria-label="Their email" autoComplete="off" required />
+            {msg && !msg.ok && <p className="err" role="alert">{msg.t}</p>}
+            <div className="row">
+              <button className="btn btn-light" disabled={busy}>{busy ? 'Sending…' : 'Send their invite'}</button>
+              <button type="button" className="linkbtn" onClick={() => setOpen(false)}>Cancel</button>
+            </div>
+          </form>}
+    </div>
+  )
+}
+
+const STOP = new Set('a an and are as at be by can do does for from have how i if in is it its me my of on or our should so the there to us we what when where which who will with would you your yours i\'m im it\'s is there any get going need bring'.split(' '))
+const SYN: Record<string, string> = { parking: 'park', parked: 'park', kids: 'kid', children: 'kid', child: 'kid', wear: 'dress', attire: 'dress', outfit: 'dress', clothes: 'dress', registry: 'gift', gifts: 'gift', present: 'gift', presents: 'gift', hotel: 'stay', hotels: 'stay', accommodation: 'stay', sleep: 'stay', time: 'when', start: 'when', starts: 'when', begin: 'when', address: 'where', location: 'where', venue: 'where', food: 'eat', dinner: 'eat', menu: 'eat', allergy: 'diet', allergies: 'diet', dietary: 'diet', vegetarian: 'diet', vegan: 'diet', drinks: 'drink', alcohol: 'drink', bar: 'drink', plus: 'guest', guests: 'guest', date: 'guest', photos: 'photo', pictures: 'photo', camera: 'photo', phones: 'phone', bus: 'transit', skytrain: 'transit', taxi: 'transit', uber: 'transit', ride: 'transit', shuttle: 'transit' }
+const words = (t: string) => t.toLowerCase().replace(/[^a-z0-9\s-]/g, ' ').split(/\s+/).filter(w => w.length > 2 && !STOP.has(w)).map(w => SYN[w] ?? w.replace(/s$/, ''))
+
+/** "Have another question?" Shows answers we already have, with the option to still send the question to us. */
+function AskBox({ token, data }: { token: string; data: P }) {
+  const [q, setQ] = useState('')
+  const [hits, setHits] = useState<{ title: string; body: string }[] | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null)
+  const corpus = useMemo(() => [
+    ...data.content.map(c => ({ title: c.title, body: c.body ?? '' })),
+    ...data.events.map(e => ({ title: `${e.name}: when and where`, body: [e.time_label, e.venue_name, e.address, e.description].filter(Boolean).join(' · ') })),
+  ].filter(c => c.body), [data])
+
+  function look(e: FormEvent) {
+    e.preventDefault()
+    const qw = new Set(words(q))
+    if (!qw.size) return
+    const scored = corpus.map(c => {
+      const t = words(c.title), b = words(c.body)
+      return { c, score: t.filter(w => qw.has(w)).length * 2 + new Set(b.filter(w => qw.has(w))).size }
+    }).filter(x => x.score >= 2).sort((x, y) => y.score - x.score).slice(0, 2).map(x => x.c)
+    setMsg(null)
+    if (scored.length) setHits(scored); else send()
+  }
+  async function send() {
+    setBusy(true)
+    const { error } = await supabase.rpc('guest_add_request', { p_token: token, p_kind: 'question', p_body: q })
+    setBusy(false)
+    if (error) { setMsg({ ok: false, t: errText(error) }); return }
+    setQ(''); setHits(null); setMsg({ ok: true, t: 'Sent! We’ll get back to you soon.' })
+  }
+
+  return (
+    <div className="ask">
+      <form onSubmit={look}>
+        <label htmlFor="ask-q">Have another question?</label>
+        <div className="ask-row">
+          <input id="ask-q" value={q} onChange={e => { setQ(e.target.value); setHits(null) }} placeholder="Ask us anything" autoComplete="off" maxLength={1000} />
+          <button className="btn btn-dark" disabled={busy || !q.trim()}>{busy ? 'Sending…' : 'Ask'}</button>
+        </div>
+      </form>
+      {hits && <div className="ask-hits" role="status">
+        <p className="small muted">This might answer it:</p>
+        {hits.map((h, i) => <div key={i} className="ask-hit"><b>{h.title}</b><p>{h.body}</p></div>)}
+        <div className="row">
+          <button type="button" className="btn btn-dark" onClick={() => { setQ(''); setHits(null); setMsg({ ok: true, t: 'Great, glad that helped!' }) }}>That answers it, thanks</button>
+          <button type="button" className="linkbtn" onClick={send} disabled={busy}>Still unclear? Send it to Sara & Michael</button>
+        </div>
+      </div>}
+      {msg && <p className={msg.ok ? 'muted' : 'err'} role="status">{msg.t}</p>}
+    </div>
   )
 }
 
@@ -289,8 +429,8 @@ function Requests({ token, data, onData }: { token: string; data: P; onData: (d:
           <button className="btn btn-dark" disabled={busy || !body.trim()}>{busy ? 'Sending…' : 'Send request'}</button>
           {msg && <p className={msg.ok ? 'muted' : 'err'} style={{ margin: 0 }}>{msg.t}</p>}
         </form>
-        {list.length > 0 && <ul className="req-list">
-          {list.map((r, i) => <li key={i}><span className="tag">{r.kind}</span>{r.body}</li>)}
+        {list.some(r => r.kind !== 'question') && <ul className="req-list">
+          {list.filter(r => r.kind !== 'question').map((r, i) => <li key={i}><span className="tag">{r.kind}</span>{r.body}</li>)}
         </ul>}
       </div>
     </div></section>

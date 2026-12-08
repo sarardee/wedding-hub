@@ -1,5 +1,6 @@
 // Sends invitation (or reminder) emails through Resend.
-// Caller must be a signed-in host allowed to edit guests. Needs the RESEND_API_KEY secret,
+// Caller must be a signed-in host allowed to edit guests, or (split mode) a guest who just gave someone
+// on their invite their own invite: { split: { token, household_id } } sends that one new invite once. Needs the RESEND_API_KEY secret,
 // and the settings "email_from" and "site_url".
 import { createClient } from 'npm:@supabase/supabase-js@2'
 
@@ -17,15 +18,28 @@ Deno.serve(async req => {
     const url = Deno.env.get('SUPABASE_URL')!
     const auth = req.headers.get('Authorization') ?? ''
     const asUser = createClient(url, Deno.env.get('SUPABASE_ANON_KEY')!, { global: { headers: { Authorization: auth } } })
-    const { data: allowed } = await asUser.rpc('host_can', { p_section: 'guests', p_write: true })
-    if (allowed !== true) return json({ error: 'Only hosts can send invites.' }, 403)
-
-    const { household_ids, template = 'invite' } = await req.json()
-    if (!Array.isArray(household_ids) || household_ids.length === 0) return json({ error: 'No invites selected.' }, 400)
-    if (household_ids.length > 200) return json({ error: 'Send at most 200 at a time.' }, 400)
+    const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
+    const body = await req.json()
+    let household_ids: string[]
+    let template = body.template ?? 'invite'
+    let fromName = ''
+    if (body.split) {
+      // A guest passing part of their invite along: only the brand-new, never-sent invite split from theirs.
+      const { token, household_id } = body.split
+      const { data: src } = await admin.from('households').select('id,display_name').eq('token', String(token)).maybeSingle()
+      const { data: dst } = await admin.from('households').select('id,split_from,invite_status,created_at').eq('id', String(household_id)).maybeSingle()
+      if (!src || !dst || dst.split_from !== src.id || dst.invite_status !== 'not_sent'
+          || Date.now() - new Date(dst.created_at).getTime() > 3600e3) return json({ error: 'That invite can’t be sent from here.' }, 403)
+      household_ids = [dst.id]; template = 'invite'; fromName = src.display_name
+    } else {
+      const { data: allowed } = await asUser.rpc('host_can', { p_section: 'guests', p_write: true })
+      if (allowed !== true) return json({ error: 'Only hosts can send invites.' }, 403)
+      household_ids = body.household_ids
+      if (!Array.isArray(household_ids) || household_ids.length === 0) return json({ error: 'No invites selected.' }, 400)
+      if (household_ids.length > 200) return json({ error: 'Send at most 200 at a time.' }, 400)
+    }
 
     const key = Deno.env.get('RESEND_API_KEY')
-    const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
     const { data: settings } = await admin.from('settings').select('key,value').in('key', ['email_from', 'site_url', 'couple'])
     const s = Object.fromEntries((settings ?? []).map(r => [r.key, r.value]))
     if (!key || !s.email_from || !s.site_url) {
@@ -51,12 +65,13 @@ Deno.serve(async req => {
 <table role="presentation" width="100%" style="max-width:520px;background:#0c1f17;border-radius:18px;color:#f8f7e5" cellpadding="0" cellspacing="0">
 <tr><td style="padding:28px 28px 0;text-align:center;font-family:'Courier New',monospace;font-size:16px;color:#dfe2d2">dear ${esc(names.toLowerCase())},</td></tr>
 <tr><td align="center" style="padding:16px 20px 0"><a href="${link}"><img src="${gif}" width="440" alt="${party ? 'Sara & Michael just got married! Saturday, April 10, 2027' : 'Sara & Michael are getting married! Saturday, April 10, 2027'}" style="display:block;width:100%;max-width:440px;border-radius:12px;border:0"></a></td></tr>
+${fromName ? `<tr><td style="padding:18px 30px 0;text-align:center;font-family:'Courier New',monospace;font-size:14px;color:#dfe2d2">${esc(fromName)} passed along your very own invitation, so you can reply yourself.</td></tr>` : ''}
 <tr><td style="padding:22px 30px 0;text-align:center;font-size:19px;line-height:1.5">${esc(t?.greeting ?? '')}</td></tr>
 <tr><td style="padding:12px 30px 0;text-align:center;font-family:'Courier New',monospace;font-size:15px;line-height:1.6;color:#dfe2d2">${esc(t?.body ?? '')}</td></tr>
 <tr><td align="center" style="padding:26px 20px 30px"><a href="${link}" style="display:inline-block;background:#f8f7e5;color:#0c1f17;text-decoration:none;font-family:Arial,sans-serif;font-weight:bold;font-size:18px;padding:16px 34px;border-radius:999px">Open your invitation</a></td></tr>
 <tr><td style="padding:0 30px 28px;text-align:center;font-family:'Courier New',monospace;font-size:13px;color:#b9c0b0">This link is just for you. Questions? Text Sara or Michael.<br>with love, ${esc(String(s.couple ?? 'Sara & Michael'))}</td></tr>
 </table></td></tr></table></body></html>`
-      const text = `${names},\n\n${t?.greeting ?? ''}\n\n${t?.body ?? ''}\n\nOpen your invitation: ${link}\n\nLove, ${s.couple ?? 'Sara & Michael'}`
+      const text = `${names},\n\n${fromName ? `${fromName} passed along your very own invitation, so you can reply yourself.\n\n` : ''}${t?.greeting ?? ''}\n\n${t?.body ?? ''}\n\nOpen your invitation: ${link}\n\nLove, ${s.couple ?? 'Sara & Michael'}`
       const r = await fetch('https://api.resend.com/emails', {
         method: 'POST',
         headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },

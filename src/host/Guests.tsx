@@ -7,7 +7,7 @@ export type Resp = { guest_id: string; event_key: string; attending: boolean }
 export type Person = { id: string; household_id: string; name: string | null; is_plus_one: boolean; relationship: string | null; attend_likelihood: number | null; dietary: string | null; notes: string | null; sort: number; rsvp_responses: Resp[] }
 export type Household = {
   id: string; display_name: string; token: string; group_code: 'A' | 'B' | 'C'; invited_events: string[]; email: string | null; phone: string | null
-  mailing_address: string | null; side: string | null; notes: string | null; invite_status: string; invite_sent_at: string | null
+  mailing_address: string | null; side: string | null; notes: string | null; invite_status: string; invite_sent_at: string | null; split_from?: string | null
   invite_opened_at: string | null; rsvp_submitted_at: string | null; rsvp_message: string | null; guests: Person[]
 }
 type Template = { key: string; label: string; subject: string; greeting: string | null; body: string | null }
@@ -107,7 +107,7 @@ export default function Guests() {
             {shown.map(h => (
               <tr key={h.id} className="click" onClick={() => setOpen(h)}>
                 <td onClick={e => e.stopPropagation()}><input type="checkbox" aria-label={`Select ${h.display_name}`} checked={sel.has(h.id)} onChange={() => toggle(h.id)} /></td>
-                <td><b>{h.display_name}</b><div className="small muted">{h.guests.length} {h.guests.length === 1 ? 'person' : 'people'}{h.side ? ` · ${h.side}` : ''}</div></td>
+                <td><b>{h.display_name}</b><div className="small muted">{h.guests.length} {h.guests.length === 1 ? 'person' : 'people'}{h.side ? ` · ${h.side}` : ''}{h.split_from ? ` · own invite, from ${hs.find(o => o.id === h.split_from)?.display_name ?? 'another invite'}` : ''}</div></td>
                 <td>{h.group_code}</td>
                 <td className="small">{h.email || <span className="muted">no email</span>}{h.phone && <div>{h.phone}</div>}</td>
                 <td><Pill v={h.invite_status} />{h.invite_sent_at && <div className="small muted">sent {fmtDate(h.invite_sent_at)}</div>}</td>

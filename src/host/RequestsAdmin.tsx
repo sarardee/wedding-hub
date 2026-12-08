@@ -2,7 +2,7 @@ import { Col, Crud } from './Crud'
 
 export default function RequestsAdmin() {
   const cols: Col[] = [
-    { key: 'kind', label: 'Type', type: 'select', options: ['song', 'food', 'entertainment', 'message', 'other'] },
+    { key: 'kind', label: 'Type', type: 'select', options: ['question', 'song', 'food', 'entertainment', 'message', 'other'] },
     { key: 'body', label: 'Request' },
     { key: 'from_name', label: 'From' },
     { key: 'status', label: 'Status', type: 'select', options: ['new', 'considering', 'yes', 'no', 'done'] },

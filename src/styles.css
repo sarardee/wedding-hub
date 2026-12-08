@@ -58,13 +58,12 @@ a:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible,t
 .hero .cta{margin-top:26px}
 .hero .by{display:block;margin-top:12px;font:400 16px 'Courier Prime',monospace;color:#dfe2d2}
 .cd{display:flex;justify-content:center;gap:22px;margin-top:26px;font-family:'Courier Prime',monospace}
-.cd div{text-align:center}.cd b{display:block;font:700 28px 'Courier Prime',monospace}.cd small{font-size:14px;color:#cfd3c2}
+.cd div{text-align:center}.cd b{display:flex;justify-content:center;font:700 28px/1 'Courier Prime',monospace}.cd small{font-size:14px;color:#cfd3c2}
 .hero .dood{opacity:.85}
 
 nav.jump{position:sticky;top:0;z-index:10;background:rgba(248,247,229,.96);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
-nav.jump .wrap{display:flex;gap:6px;overflow-x:auto;padding-top:10px;padding-bottom:10px;scrollbar-width:none}
+nav.jump .wrap{display:flex;justify-content:safe center;gap:6px;overflow-x:auto;padding-top:10px;padding-bottom:10px;scrollbar-width:none}
 nav.jump a{flex:none;text-decoration:none;font:600 15px 'DM Sans',sans-serif;color:var(--g);padding:7px 13px;border-radius:999px;border:1px solid var(--line);background:#fff8}
-nav.jump a.rs{background:var(--g);color:var(--c);border-color:var(--g)}
 
 section.s{padding:44px 0 8px}
 h2.h{font:400 clamp(40px,10vw,54px)/1 'Instrument Serif',serif;letter-spacing:0;color:var(--g);margin:0 0 4px}
@@ -232,3 +231,60 @@ table.ht tfoot td{font-weight:700;background:#fbfaf3}
 .pola.taped::before{left:-20px;transform:rotate(-38deg)}
 .pola.taped::after{right:-20px;transform:rotate(36deg);background:rgba(248,247,229,.55)}
 .tl p{font-size:15px;line-height:1.55}
+
+/* countdown digits roll down like a ticking counter */
+.cd{gap:clamp(12px,4vw,22px)}
+.cd div{min-width:52px}
+.dg{position:relative;display:inline-block;width:.62em;height:1.15em;overflow:hidden;text-align:center;line-height:1.15}
+.dg span{position:absolute;inset:0}
+.dg .in{animation:dg-in .45s cubic-bezier(.3,1.4,.5,1) both}
+.dg .out{animation:dg-out .45s ease-in both}
+@keyframes dg-in{from{transform:translateY(-100%) rotateX(70deg);opacity:0}to{transform:none;opacity:1}}
+@keyframes dg-out{from{transform:none;opacity:1}to{transform:translateY(100%) rotateX(-70deg);opacity:0}}
+@media (prefers-reduced-motion:reduce){.dg .in,.dg .out{animation:none}.dg .out{display:none}}
+
+/* compact RSVP */
+.evlegend{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 16px;margin:0 0 12px;font:400 14px 'DM Sans',sans-serif;color:#cfd3c2}
+.evlegend b{color:var(--c);font-weight:600}
+.quick{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;margin:0 0 14px;font:400 14px 'DM Sans',sans-serif;color:#cfd3c2}
+.quick button{border:1px solid rgba(248,247,229,.45);background:transparent;color:var(--c);border-radius:999px;padding:7px 14px;font:600 14px 'DM Sans',sans-serif;cursor:pointer}
+.quick button:hover{background:rgba(248,247,229,.1)}
+.ppl{display:grid;gap:8px}
+.pp{background:rgba(248,247,229,.07);border:1px solid rgba(248,247,229,.18);border-radius:12px;padding:8px 12px 10px}
+.pn{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:0 0 6px}
+.pn h3{font:400 23px/1.1 'Instrument Serif',serif;letter-spacing:0;margin:0}
+.pn input{flex:1;min-width:0;font:400 16px 'DM Sans',sans-serif;border:0;border-radius:8px;padding:8px 10px;background:var(--c);color:var(--k)}
+.evs,.pp-h{display:grid;grid-template-columns:repeat(var(--n),1fr);gap:8px}
+.pp-h{padding:0 13px;position:sticky;top:52px;z-index:2;background:var(--g);font:500 12px 'DM Sans',sans-serif;text-transform:uppercase;letter-spacing:.06em;color:#cfd3c2;text-align:center;padding-top:6px;padding-bottom:4px}
+.ev span{display:block;font:500 12px 'DM Sans',sans-serif;text-transform:uppercase;letter-spacing:.06em;color:#cfd3c2;margin:0 0 3px}
+.yn.sm{gap:4px}
+.yn.sm button{min-height:36px;border-radius:9px;border-width:1.5px;font-size:15px;padding:0 4px}
+.pp .diet{width:100%;font:400 15px 'DM Sans',sans-serif;border:0;border-radius:8px;padding:9px 10px;margin-top:8px;background:var(--c);color:var(--k);min-height:0}
+.pp .diet-t{flex:none;font-size:13px;padding:0;color:#cfd3c2}
+
+/* split invite */
+.split{margin-top:22px;text-align:center}
+.split .linkbtn{font-size:15px;color:#cfd3c2}
+.split .ok{background:rgba(248,247,229,.12);border-radius:10px;padding:12px 14px;margin:0 0 8px}
+.split-f{text-align:left;background:rgba(248,247,229,.07);border:1px solid rgba(248,247,229,.18);border-radius:12px;padding:14px}
+.split-f p{margin:0 0 10px;font:400 15px/1.5 'DM Sans',sans-serif}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.chips label{display:inline-flex;align-items:center;gap:6px;border:1.5px solid rgba(248,247,229,.45);border-radius:999px;padding:6px 12px;font:500 15px 'DM Sans',sans-serif;cursor:pointer}
+.chips label.on{background:var(--c);color:var(--g);border-color:var(--c)}
+.chips input{position:absolute;opacity:0;pointer-events:none}
+.chips label:has(input:focus-visible){outline:2px solid var(--c);outline-offset:2px}
+.split-f input[type=email]{width:100%;font:400 16px 'DM Sans',sans-serif;border:0;border-radius:8px;padding:11px;background:var(--c);color:var(--k)}
+.split-f .row{display:flex;align-items:center;gap:10px;margin-top:10px}
+
+/* ask a question */
+.ask{margin-top:22px}
+.ask label{display:block;font:600 18px 'DM Sans',sans-serif;color:var(--g);margin:0 0 8px}
+.ask-row{display:flex;gap:8px}
+.ask-row input{flex:1;min-width:0;font:400 17px 'DM Sans',sans-serif;border:1px solid var(--line);border-radius:10px;padding:12px;background:#fff}
+.ask-hits{margin-top:12px;background:#fff8;border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.ask-hits .small{margin:0 0 6px}
+.ask-hit{margin:0 0 10px}.ask-hit b{font-family:'DM Sans',sans-serif;color:var(--g)}.ask-hit p{margin:2px 0 0;white-space:pre-line;color:#3c4540;font-size:15px}
+.ask-hits .row{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.ask-hits .linkbtn{font-size:15px;color:var(--g)}
+.ask .muted,.ask .err{margin-top:10px}
+.split-f .btn,.ask-hits .btn{padding:11px 18px;font-size:15px;white-space:nowrap;min-height:0}
