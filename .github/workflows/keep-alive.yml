@@ -1,0 +1,22 @@
+# Supabase free projects pause after ~7 days without activity.
+# This pings the public RPC twice a week so the site never goes to sleep.
+name: Keep Supabase awake
+
+on:
+  schedule:
+    - cron: '17 15 * * 1,4'   # Mon & Thu, ~7–8am Vancouver
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Supabase
+        env:
+          URL: https://fytxpmxcewobmcyyajko.supabase.co
+          KEY: sb_publishable_m6EmqDjVnYldd0-lZS2ilQ_m7pC0TEs
+        run: |
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$URL/rest/v1/rpc/public_info" \
+            -H "apikey: $KEY" -H "Content-Type: application/json" -d '{}')
+          echo "HTTP $code"
+          test "$code" = "200"
