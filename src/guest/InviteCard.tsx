@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { Disco, Flower, Glasses, Heart, Rings, Sparkle, Squiggle } from './Doodles'
-import CoupleSketch from './CoupleSketch'
 import { Portal, greetingNames, useGuest } from './useGuest'
 
 /** The digital invitation: doodles draw themselves, the greeting types out, then names, date and the button to the details. */
@@ -67,7 +66,10 @@ export default function InviteCard({ demo }: { demo?: 'A' | 'C' } = {}) {
         <Flower on={on(1)} delay={0.5} style={{ left: 14, bottom: 22, width: 52 }} />
         <Heart on={on(3)} delay={0.2} style={{ left: 30, top: '44%', width: 22, stroke: '#ffcae0' }} />
 
-        <CoupleSketch on={on(1)} delay={0.2} />
+        <figure className={`pola taped ${on(1) ? 'on' : ''}`}>
+          <img src={`${import.meta.env.BASE_URL}photos/summit-ring.jpg`} alt="Sara and Michael on a mountaintop, Sara showing her engagement ring" />
+          <figcaption>we said yes!</figcaption>
+        </figure>
         <p className="hi">{typed}{step < 2 && <span className="caret" />}</p>
         <h1 className={`reveal ${on(2) ? 'on' : ''}`}>{data.settings.couple || 'Sara & Michael'}</h1>
         <p className={`gm reveal ${on(3) ? 'on' : ''}`}>{party ? 'just got married!' : 'are getting married!'}</p>
