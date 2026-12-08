@@ -339,7 +339,7 @@ table.ht tfoot td{font-weight:700;background:#fbfaf3}
 .st-sealed .env-seal:hover{transform:scale(1.06) rotate(-4deg)}
 @keyframes env-float{50%{translate:0 -6px}}
 .inv:not(.st-sealed) .env-seal{transform:scale(1.25) rotate(-25deg);opacity:0;pointer-events:none}
-.inv:not(.st-sealed) .env-flap{transform:rotateX(180deg);z-index:1}
+.inv:not(.st-sealed) .env-flap{transform:rotateX(-180deg);z-index:1}
 /* once the card is out, the envelope slips away downwards */
 /* the whole envelope slips away (the 'translate' property, so the flap's hinge rotation is untouched) */
 .inv:is(.st-center,.st-unfold1) .env-part{translate:0 70svh;opacity:0;transition:translate .95s cubic-bezier(.55,0,.75,.4),opacity .8s ease .15s,transform .9s}
