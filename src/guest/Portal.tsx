@@ -1,0 +1,332 @@
+import { FormEvent, useEffect, useMemo, useState } from 'react'
+import { useParams } from 'react-router-dom'
+import { errText, supabase } from '../lib/supabase'
+import { Flower, Glasses, Sparkle } from './Doodles'
+import { NotFound } from './InviteCard'
+import { GuestEvent, Portal as P, greetingNames, prettyDate, useGuest } from './useGuest'
+
+export default function Portal() {
+  const { token } = useParams()
+  const { data, setData, state } = useGuest(token)
+  const [editing, setEditing] = useState(false)
+
+  useEffect(() => { if (token && state === 'ok') supabase.rpc('guest_mark_opened', { p_token: token }) }, [token, state])
+
+  if (state === 'loading') return <div className="center-msg"><p>Loading…</p></div>
+  if (state !== 'ok' || !data || !token) return <NotFound />
+
+  const s = data.settings
+  const party = data.household.group === 'C'
+  const unlocked = data.unlocked
+  const byKind = (k: string) => data.content.filter(c => c.section === k)
+  const wear = byKind('dress_code')
+  const faqs = data.content.filter(c => ['faq', 'details', 'travel', 'stay', 'other'].includes(c.section))
+  const gifts = byKind('gifts')
+  const etransfer = data.private?.etransfer_email
+  const showGifts = unlocked && !!etransfer
+  const showPhotos = unlocked && s.photos_open === true
+
+  return (
+    <>
+      <header className="hero">
+        <Sparkle on style={{ left: '6%', top: 26, width: 50 }} />
+        <Glasses on delay={0.3} style={{ right: '5%', bottom: 24, width: 74 }} />
+        <Flower on delay={0.5} style={{ left: '5%', bottom: 28, width: 54 }} />
+        <p className="hi">dear {greetingNames(data).toLowerCase()},</p>
+        <h1>{s.couple || 'Sara & Michael'}</h1>
+        <p className="gm">{party ? 'just got married! let’s party' : 'are getting married!'}</p>
+        <p className="dt">04.10.27</p>
+        <p className="when">{prettyDate(s.wedding_date)}<br />{s.city}</p>
+        <div className="cta">
+          {unlocked
+            ? <><a className="btn btn-light" href="#rsvp">You’re all set ✓</a><span className="by">see your reply or change it below</span></>
+            : <><a className="btn btn-light" href="#rsvp">Reply to our invitation</a><span className="by">please reply by {prettyDate(s.rsvp_deadline).replace(/^\w+, /, '')}</span></>}
+        </div>
+        <Countdown iso={data.events[0]?.starts_at} />
+      </header>
+
+      <nav className="jump" aria-label="Sections"><div className="wrap">
+        <a href="#day">The day</a><a href="#where">Where</a>
+        {wear.length > 0 && <a href="#wear">What to wear</a>}
+        <a href="#know">Good to know</a>
+        {unlocked && <a href="#requests">Requests</a>}
+        {showGifts && <a href="#gifts">Gifts</a>}
+        {showPhotos && <a href="#photos">Photos</a>}
+        <a href="#rsvp" className="rs">RSVP</a>
+      </div></nav>
+
+      <main>
+        <section className="s" id="day"><div className="wrap">
+          <h2 className="h">The day</h2>
+          <p className="sub">{prettyDate(s.wedding_date)}</p>
+          <div className="card">
+            <ol className="tl">
+              {(unlocked && data.timeline.length ? data.timeline : data.events.map(e => ({ time_label: e.time_label, title: e.name, description: e.description, location: e.venue_name })))
+                .map((t, i) => (
+                  <li key={i}><div className="t">{t.time_label}</div>
+                    <div><h3>{t.title}</h3>{(t.description || t.location) && <p>{t.description || t.location}</p>}</div></li>
+                ))}
+            </ol>
+          </div>
+          {!unlocked && <Teaser />}
+        </div></section>
+
+        <section className="s" id="where"><div className="wrap">
+          <h2 className="h">Where</h2>
+          <p className="sub">tap a button to open directions on your phone</p>
+          {venues(data.events).map(v => <Place key={v.key} e={v} unlocked={unlocked} />)}
+        </div></section>
+
+        {wear.length > 0 && <section className="s" id="wear"><div className="wrap">
+          <h2 className="h">What to wear</h2>
+          {wear.map(w => <div className="card" key={w.id}><p style={{ margin: 0, fontSize: 19, whiteSpace: 'pre-line' }}>{w.body}</p></div>)}
+        </div></section>}
+
+        <section className="s" id="know"><div className="wrap">
+          <h2 className="h">Good to know</h2>
+          <p className="sub">tap a question to see the answer</p>
+          {faqs.map(f => <details className="qa" key={f.id}><summary>{f.title}</summary><p>{f.body}</p></details>)}
+          <details className="qa"><summary>I have a question that isn’t here.</summary><p>{s.contact_note || 'Just text or call Sara or Michael.'}</p></details>
+        </div></section>
+
+        {unlocked && <Requests token={token} data={data} onData={setData} />}
+
+        {showGifts && <section className="s" id="gifts"><div className="wrap">
+          <h2 className="h">Gifts</h2>
+          {gifts.map(g => <div className="card" key={g.id}><p style={{ margin: 0, whiteSpace: 'pre-line' }}>{g.body}</p></div>)}
+          <div className="card"><p style={{ margin: 0 }}><b>Interac e-Transfer:</b> <span className="type" style={{ wordBreak: 'break-all' }}>{etransfer}</span></p></div>
+        </div></section>}
+
+        {showPhotos && <Photos token={token} />}
+
+        <section className="rsvp" id="rsvp"><div className="wrap">
+          <h2 className="h">RSVP</h2>
+          <p className="sub">please reply by {prettyDate(s.rsvp_deadline)}</p>
+          {unlocked && !editing
+            ? <Thanks data={data} onEdit={() => setEditing(true)} />
+            : <RsvpForm token={token} data={data} onDone={d => { setData(d); setEditing(false); setTimeout(() => document.getElementById('rsvp')?.scrollIntoView(), 50) }} />}
+        </div></section>
+      </main>
+
+      <footer className="ft">
+        <p className="love">with love, {s.couple || 'Sara & Michael'}</p>
+        <p>04 · 10 · 27</p>
+        <p className="small">{s.contact_note}</p>
+      </footer>
+    </>
+  )
+}
+
+function venues(events: GuestEvent[]) {
+  // Dinner and party share a venue: show it once.
+  const seen = new Map<string, GuestEvent & { label: string }>()
+  for (const e of events) {
+    const k = e.venue_name || e.key
+    const prev = seen.get(k)
+    if (prev) prev.label += ` · ${e.name} ${e.time_label ?? ''}`
+    else seen.set(k, { ...e, label: `${e.name} · ${e.time_label ?? ''}` })
+  }
+  return [...seen.values()]
+}
+
+function Place({ e, unlocked }: { e: GuestEvent & { label: string }; unlocked: boolean }) {
+  const q = encodeURIComponent(e.maps_query || `${e.venue_name} ${e.address ?? ''}`)
+  return (
+    <div className="card place">
+      <h3>{e.label}</h3>
+      <p className="nm">{e.venue_name}</p>
+      {e.address
+        ? <>
+            <p className="ad">{e.address}</p>
+            <div className="links">
+              <a href={`https://www.google.com/maps/search/?api=1&query=${q}`} target="_blank" rel="noopener">Google Maps</a>
+              <a href={`https://maps.apple.com/?q=${q}`} target="_blank" rel="noopener">Apple Maps</a>
+            </div>
+          </>
+        : <span className="soon">{unlocked ? 'Address coming soon. We’ll let you know.' : 'Full address shared after you RSVP'}</span>}
+    </div>
+  )
+}
+
+function Teaser() {
+  return (
+    <div className="locked">
+      <b>Reply to unlock the rest of the website</b>
+      <ul className="unlock-list"><li>the full schedule</li><li>addresses</li><li>song & food requests</li><li>gift details</li><li>photos after the wedding</li></ul>
+    </div>
+  )
+}
+
+function Countdown({ iso }: { iso: string | null | undefined }) {
+  const [now, setNow] = useState(Date.now())
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 30000); return () => clearInterval(t) }, [])
+  const target = iso ? new Date(iso).getTime() : new Date('2027-04-10T13:00:00-07:00').getTime()
+  const ms = Math.max(0, target - now)
+  const parts: [number, string][] = [[Math.floor(ms / 864e5), 'days'], [Math.floor(ms / 36e5) % 24, 'hours'], [Math.floor(ms / 6e4) % 60, 'minutes']]
+  return <div className="cd" aria-label="Countdown">{parts.map(([n, l]) => <div key={l}><b>{n}</b><small>{l}</small></div>)}</div>
+}
+
+type Answers = Record<string, { responses: Record<string, boolean | undefined>; dietary: string; name: string }>
+
+function RsvpForm({ token, data, onDone }: { token: string; data: P; onDone: (d: P) => void }) {
+  const evs = data.events
+  const [a, setA] = useState<Answers>(() => Object.fromEntries(data.guests.map(g => [g.id, { responses: { ...g.responses }, dietary: g.dietary ?? '', name: g.name ?? '' }])))
+  const [song, setSong] = useState('')
+  const [msg, setMsg] = useState('')
+  const [err, setErr] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  const set = (id: string, patch: Partial<Answers[string]>) => setA(p => ({ ...p, [id]: { ...p[id], ...patch } }))
+  const answer = (id: string, ev: string, v: boolean) => setA(p => ({ ...p, [id]: { ...p[id], responses: { ...p[id].responses, [ev]: v } } }))
+
+  async function submit(e: FormEvent) {
+    e.preventDefault()
+    const missing = data.guests.some(g => evs.some(ev => typeof a[g.id].responses[ev.key] !== 'boolean'))
+    if (missing) { setErr('Please answer yes or no for everyone above.'); return }
+    setBusy(true); setErr('')
+    const payload = {
+      guests: data.guests.map(g => ({ id: g.id, name: a[g.id].name, dietary: a[g.id].dietary, responses: a[g.id].responses })),
+      song, message: msg,
+    }
+    const { data: d, error } = await supabase.rpc('guest_submit_rsvp', { p_token: token, p_data: payload })
+    setBusy(false)
+    if (error) { setErr(errText(error)); return }
+    onDone(d as P)
+  }
+
+  return (
+    <form className="f" onSubmit={submit} noValidate>
+      {data.guests.map(g => (
+        <div className="person" key={g.id}>
+          {g.is_plus_one && !g.name
+            ? <><h3>Your plus-one</h3>
+                <label style={{ marginTop: 4 }}>Their name <small>(optional)</small>
+                  <input value={a[g.id].name} onChange={e => set(g.id, { name: e.target.value })} autoComplete="off" /></label></>
+            : <h3>{g.name}</h3>}
+          {evs.map(ev => (
+            <div className="q" key={ev.key}>
+              <span>{ev.name} <small style={{ fontWeight: 400, opacity: .8 }}>· {ev.time_label}</small></span>
+              <div className="yn" role="group" aria-label={`${g.name ?? 'Plus-one'}: ${ev.name}`}>
+                <button type="button" aria-pressed={a[g.id].responses[ev.key] === true} onClick={() => answer(g.id, ev.key, true)}>Can’t wait!</button>
+                <button type="button" aria-pressed={a[g.id].responses[ev.key] === false} onClick={() => answer(g.id, ev.key, false)}>Sadly, can’t make it</button>
+              </div>
+            </div>
+          ))}
+          <label>Any food allergies or dietary needs? <small>(optional)</small>
+            <input value={a[g.id].dietary} onChange={e => set(g.id, { dietary: e.target.value })} placeholder="For example: no nuts, vegetarian" autoComplete="off" /></label>
+        </div>
+      ))}
+      {evs.some(e => e.key === 'party') && <>
+        <label htmlFor="sg">A song that gets you on the dance floor <small>(optional)</small></label>
+        <input id="sg" value={song} onChange={e => setSong(e.target.value)} autoComplete="off" />
+      </>}
+      <label htmlFor="msg">Anything else you want to tell us? <small>(optional: a note, a dad joke)</small></label>
+      <textarea id="msg" value={msg} onChange={e => setMsg(e.target.value)} />
+      {err && <div className="err" role="alert">{err}</div>}
+      <button className="btn btn-light send" type="submit" disabled={busy}>{busy ? 'Sending…' : 'Send our reply'}</button>
+      <p className="note">{data.settings.contact_note}</p>
+    </form>
+  )
+}
+
+function Thanks({ data, onEdit }: { data: P; onEdit: () => void }) {
+  const yes = data.guests.some(g => Object.values(g.responses).some(Boolean))
+  return (
+    <div className="thanks" role="status">
+      <p className="big">{yes ? 'See you there!' : 'We’ll miss you!'}</p>
+      <p>{yes ? 'Thank you for letting us know. The rest of the website is now open to you.' : 'Thank you for letting us know. We’ll be thinking of you.'}</p>
+      <ul className="summary">
+        {data.guests.map(g => (
+          <li key={g.id}><b>{g.name || 'Plus-one'}</b>: {data.events.map(e => `${e.name.replace(/^The /, '').toLowerCase()} ${g.responses[e.key] ? '✓' : '✗'}`).join(' · ')}
+            {g.dietary && <span className="small"> · {g.dietary}</span>}</li>
+        ))}
+      </ul>
+      <button type="button" className="linkbtn" onClick={onEdit}>Change our reply</button>
+    </div>
+  )
+}
+
+const KINDS: [string, string][] = [['song', 'A song request'], ['food', 'A food or drink idea'], ['entertainment', 'An activity or entertainment idea'], ['other', 'Something else']]
+
+function Requests({ token, data, onData }: { token: string; data: P; onData: (d: P) => void }) {
+  const [kind, setKind] = useState('song')
+  const [body, setBody] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null)
+  const list = useMemo(() => data.requests, [data.requests])
+
+  async function send(e: FormEvent) {
+    e.preventDefault()
+    if (!body.trim()) return
+    setBusy(true)
+    const { data: d, error } = await supabase.rpc('guest_add_request', { p_token: token, p_kind: kind, p_body: body })
+    setBusy(false)
+    if (error) { setMsg({ ok: false, t: errText(error) }); return }
+    setBody(''); setMsg({ ok: true, t: 'Got it, thank you!' }); onData(d as P)
+  }
+
+  return (
+    <section className="s" id="requests"><div className="wrap">
+      <h2 className="h">Requests</h2>
+      <p className="sub">songs, snacks, games… tell us what would make the day</p>
+      <div className="card">
+        <form className="req-form" onSubmit={send}>
+          <select value={kind} onChange={e => setKind(e.target.value)} aria-label="Type of request">
+            {KINDS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+          </select>
+          <textarea value={body} onChange={e => setBody(e.target.value)} placeholder={kind === 'song' ? 'Song and artist' : 'Your idea'} rows={3} aria-label="Your request" />
+          <button className="btn btn-dark" disabled={busy || !body.trim()}>{busy ? 'Sending…' : 'Send request'}</button>
+          {msg && <p className={msg.ok ? 'muted' : 'err'} style={{ margin: 0 }}>{msg.t}</p>}
+        </form>
+        {list.length > 0 && <ul className="req-list">
+          {list.map((r, i) => <li key={i}><span className="tag">{r.kind}</span>{r.body}</li>)}
+        </ul>}
+      </div>
+    </div></section>
+  )
+}
+
+function Photos({ token }: { token: string }) {
+  const [photos, setPhotos] = useState<{ id: string; url: string; caption: string | null }[] | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState('')
+
+  async function load() {
+    const { data, error } = await supabase.functions.invoke('guest-photos', { body: { token, action: 'list' } })
+    if (error) { setMsg('Photos aren’t available right now.'); setPhotos([]); return }
+    setPhotos(data.photos)
+  }
+  useEffect(() => { load() }, [])
+
+  async function upload(files: FileList | null) {
+    if (!files?.length) return
+    setBusy(true); setMsg('')
+    let n = 0
+    for (const f of Array.from(files).slice(0, 20)) {
+      if (!f.type.startsWith('image/') || f.size > 25e6) continue
+      const { data, error } = await supabase.functions.invoke('guest-photos', { body: { token, action: 'upload', filename: f.name, type: f.type } })
+      if (error || !data?.token) continue
+      const up = await supabase.storage.from('photos').uploadToSignedUrl(data.path, data.token, f, { contentType: f.type })
+      if (!up.error) n++
+    }
+    setBusy(false); setMsg(n ? `Uploaded ${n} photo${n > 1 ? 's' : ''}. Thank you!` : 'Those didn’t upload. Please try photos under 25 MB.')
+    load()
+  }
+
+  return (
+    <section className="s" id="photos"><div className="wrap">
+      <h2 className="h">Photos</h2>
+      <p className="sub">our favourite moments, and yours</p>
+      <div className="card">
+        <label className="btn btn-dark" style={{ width: '100%' }}>
+          {busy ? 'Uploading…' : 'Add your photos'}
+          <input type="file" accept="image/*" multiple hidden disabled={busy} onChange={e => upload(e.target.files)} />
+        </label>
+        {msg && <p className="muted small">{msg}</p>}
+      </div>
+      {photos === null ? <p className="muted">Loading photos…</p>
+        : photos.length === 0 ? <p className="muted">No photos yet. Check back soon!</p>
+        : <div className="photos-grid">{photos.map(p => <a key={p.id} href={p.url} target="_blank" rel="noopener"><img src={p.url} alt={p.caption || 'Wedding photo'} loading="lazy" /></a>)}</div>}
+    </div></section>
+  )
+}
