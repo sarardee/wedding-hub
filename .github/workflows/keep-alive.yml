@@ -13,8 +13,8 @@ jobs:
     steps:
       - name: Ping Supabase
         env:
-          URL: https://fytxpmxcewobmcyyajko.supabase.co
-          KEY: sb_publishable_m6EmqDjVnYldd0-lZS2ilQ_m7pC0TEs
+          URL: https://cvxkrtxqriznemcfsavm.supabase.co
+          KEY: sb_publishable_TkzoGywqbJsM7tb0JpZvRw_GMnJ0wlF
         run: |
           code=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$URL/rest/v1/rpc/public_info" \
             -H "apikey: $KEY" -H "Content-Type: application/json" -d '{}')

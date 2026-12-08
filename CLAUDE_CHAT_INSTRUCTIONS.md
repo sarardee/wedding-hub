@@ -8,7 +8,7 @@ and make sure the **Supabase** connector is turned on for the project's chats.
 ## Our wedding website is the source of truth
 
 Sara and Michael's wedding website runs on the Supabase project **wedding-hub**
-(project id `fytxpmxcewobmcyyajko`). Everything confirmed lives there; the guest site and our
+(project id `cvxkrtxqriznemcfsavm`). Everything confirmed lives there; the guest site and our
 planning dashboard read from it directly.
 
 **Exploring vs. confirming.** In this chat we brainstorm freely; nothing is saved while we explore.

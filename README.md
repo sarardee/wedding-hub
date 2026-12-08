@@ -13,7 +13,7 @@ One website for guests and hosts.
 | Part | Where |
 |---|---|
 | Website (React + Vite, static) | `src/` → deployed to GitHub Pages by `.github/workflows/deploy.yml` |
-| Database, logins, file storage | Supabase project `wedding-hub` (`fytxpmxcewobmcyyajko`, Canada) |
+| Database, logins, file storage | Supabase project `wedding-hub` (`cvxkrtxqriznemcfsavm`, Canada) |
 | Database setup | `supabase/migrations/*.sql` (already applied) |
 | Email sending, guest photos | `supabase/functions/send-invites`, `supabase/functions/guest-photos` (deployed) |
 | Claude chat → website | `CLAUDE_CHAT_INSTRUCTIONS.md` |
