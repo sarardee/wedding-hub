@@ -1,5 +1,4 @@
 import { CSSProperties, ReactNode, useEffect, useRef, useState } from 'react'
-import { SELFIE } from './selfieLines'
 
 const feFuncR = 'feFuncR', feFuncG = 'feFuncG', feFuncB = 'feFuncB'
 
@@ -22,8 +21,8 @@ const photoSrc = `${import.meta.env.BASE_URL}photos/summit-ring.jpg`
 const T = {
   walk: 0.9, walkEnd: 5.2, zoom: 5.2, zoomEnd: 6.1, turn: 6.3, kneel: 7.0, kneelEnd: 7.7, box: 7.8,
   react: 8.5, nod: 9.3, nodEnd: 10.3, ring: 10.5, ringOn: 11.5, ringDone: 12.2, ringEnd: 12.9,
-  stand: 12.9, standEnd: 13.5, phone: 13.6, phoneUp: 14.2, pov: 14.6, povEnd: 15.2, flash: 15.8,
-  reveal: 16.3, revealEnd: 19.3, end: 19.6,
+  stand: 12.9, standEnd: 13.5, phone: 13.6, phoneUp: 14.2, flash: 15.0,
+  reveal: 15.0, revealEnd: 18.2, end: 18.5,
 }
 
 // ---------------------------------------------------------------- tiny maths helpers
@@ -162,7 +161,7 @@ function mix(a: Pose, b: Pose, k: number): Pose {
 }
 
 /** Where each of us is (and what we're doing) at time t. Michael kneels on his left knee, facing Sara. */
-function poses(t: number): { m: Pose; s: Pose; box: number; heart: number; phone: number } {
+function poses(t: number): { m: Pose; s: Pose; box: number; phone: number } {
   const SX = 392, MX = 452   // where we stop on the summit
   if (t < T.walkEnd) {
     const k = clamp((t - T.walk) / (T.walkEnd - T.walk))
@@ -173,7 +172,7 @@ function poses(t: number): { m: Pose; s: Pose; box: number; heart: number; phone
     // holding hands while we walk: Sara's front hand reaches Michael's back hand
     const mp = place(m, MICHAEL), mh = mp.s.arm(m.armB, mp.hx, mp.hy)[1]
     s.armF = { to: [mp.hx + mh[0], mp.hy + mh[1]] }
-    return { m, s, box: 0, heart: 0, phone: 0 }
+    return { m, s, box: 0, phone: 0 }
   }
   const s0 = STAND(SX, 1)
   // Michael turns around to face Sara, steps back, kneels and opens the box.
@@ -194,19 +193,17 @@ function poses(t: number): { m: Pose; s: Pose; box: number; heart: number; phone
   } else {
     // stands up, steps closer, and leans in for the selfie
     const k = prog(t, T.stand, T.standEnd)
-    m = mix(mKneel, { ...STAND(lerp(MX, 424, k), -1), lean: 8, head: 10 }, k)
+    m = { ...mix(mKneel, { ...STAND(lerp(MX, 424, k), -1), lean: 8, head: 10 }, k), mouth: 'grin', eyes: 'happy' }
   }
-  // Sara: surprised, hands to her face, a little hop, then nods yes.
+  // Sara: a big smile, then she nods yes (and Michael smiles back).
   let s: Pose = { ...s0, mouth: 'smile' }
   if (t >= T.react) {
-    s = { ...s0, mouth: 'open', eyes: 'dot', lift: t > T.react + .25 && t < T.react + .5 ? 7 : 0 }
-    const sp = place(s, SARA), hx = sp.hx + sp.s.headC[0], hy = sp.hy + sp.s.headC[1]
-    s.armF = { to: [hx + 8, hy + 10] }; s.armB = { to: [hx + 3, hy + 12] }
+    s = { ...s0, mouth: 'grin', eyes: 'dot' }
     if (t >= T.nod) {
       const n = clamp((t - T.nod) / (T.nodEnd - T.nod))
       s.head = Math.max(0, Math.sin(n * Math.PI * 6)) * 16
-      s.mouth = 'grin'; s.eyes = 'happy'
-      s.armF = { to: [hx + 12, hy + 24] }; s.armB = { to: [hx + 8, hy + 28] }
+      s.eyes = 'happy'
+      if (t < T.stand) m = { ...m, mouth: 'grin', eyes: n > .3 ? 'happy' : 'dot' }
     }
   }
   if (t >= T.stand) {
@@ -222,14 +219,17 @@ function poses(t: number): { m: Pose; s: Pose; box: number; heart: number; phone
   return {
     m, s,
     box: t >= T.box && t < T.stand ? 1 : 0,
-    heart: t >= T.nod + .3 && t < T.stand ? clamp((t - T.nod - .3) * 3) : 0,
     phone: t >= T.phone ? 1 : 0,
   }
 }
 
 // ---------------------------------------------------------------- scenery
-const MOUNTAINS = 'M0 312L42 288L74 300L122 246L150 262L178 238L214 276L250 258L292 212L330 250L360 236L402 268L436 230L470 252L520 206L560 246L590 232L620 250'
-const SNOW = ['M122 246L112 258L124 255L131 262', 'M292 212L281 226L293 222L301 230', 'M520 206L509 220L521 216L530 224']
+// The view from Pump Peak: downtown Vancouver on the water, far-off island mountains, North Shore peaks on the right.
+const MOUNTAINS = 'M300 338L322 300L344 312L380 262L404 276L430 244L458 262L492 214L520 238L548 222L584 252L620 236'
+const SNOW = ['M492 214L481 228L493 224L501 232', 'M430 244L421 256L431 253L437 260', 'M380 262L372 273L381 270L387 276']
+const FAR = 'M0 300C30 292 52 296 80 288C108 281 130 290 160 286C186 283 204 292 236 290C262 289 280 294 310 296'
+// downtown towers, standing on the water line
+const CITY: [number, number, number][] = [[92, 10, 18], [104, 8, 30], [114, 9, 24], [125, 7, 42], [134, 10, 34], [146, 8, 52], [156, 9, 38], [167, 7, 46], [176, 10, 28], [188, 8, 34], [198, 9, 20], [210, 8, 14]]
 const GROUND = 'M0 590L60 557L120 527L190 493L260 455L330 420L400 418L470 421L540 419L566 422L578 460L590 520L604 580L620 620'
 const CRACKS = ['M574 446L586 470', 'M590 520L600 540', 'M410 430L440 428', 'M488 432L512 430']
 const TRAIL = 'M10 597L70 566L140 532L210 498L280 462L330 432'
@@ -255,7 +255,14 @@ function Scenery({ t }: { t: number }) {
       {t > .4 && <><Cloud x={90 + drift} y={92} /><Cloud x={300 + drift * .7} y={62} /></>}
       <path d={MOUNTAINS} stroke={SOFT} strokeWidth={1.6} {...draw(0)} />
       {SNOW.map((d, i) => <path key={i} d={d} stroke={SOFT} strokeWidth={1.3} {...draw(.3)} />)}
-      <path d="M0 330C120 326 260 334 380 328" stroke={SOFT} strokeWidth={1.1} strokeDasharray="10 7" opacity={t > .5 ? 1 : 0} />
+      <path d={FAR} stroke={SOFT} strokeWidth={1.2} opacity={.8} {...draw(.05)} />
+      <path d="M0 318C80 316 180 320 300 318" stroke={SOFT} strokeWidth={1.1} {...draw(.1)} />
+      <g stroke={SOFT} strokeWidth={1.2} opacity={t > .45 ? 1 : 0}>
+        {CITY.map(([x, w, h], i) => <path key={i} d={`M${x} 318V${318 - h}H${x + w}V318`} fill={PAPER} />)}
+        <path d="M146 266V258M125 276V270" />
+        {CITY.filter((_, i) => i % 2).map(([x, w, h], i) => <path key={'w' + i} d={`M${x + 2.5} ${322 - h + 6}V${314}`} strokeDasharray="2 4" strokeWidth={.9} />)}
+      </g>
+      <path d="M40 330C110 328 200 334 290 330M70 342C140 340 220 346 300 342" stroke={SOFT} strokeWidth={1} strokeDasharray="8 8" opacity={t > .5 ? .8 : 0} />
       <path d={GROUND + 'L0 620Z'} fill={PAPER} stroke="none" />
       <path d="M566 422L578 460L590 520L604 580L620 620L620 400Z" fill="url(#pp-h4)" stroke="none" opacity={t > .8 ? 1 : 0} />
       <path d="M0 590L60 557L120 527L190 493L260 455L330 420L330 440L260 476L190 512L120 548L60 580L0 610Z" fill="url(#pp-h4)" stroke="none" opacity={t > .8 ? .6 : 0} />
@@ -281,10 +288,6 @@ function RingBox({ at }: { at: Pt }) {
 
 function Sparkle({ x, y, s = 1 }: { x: number; y: number; s?: number }) {
   return <path d={`M${x} ${y - 12 * s}L${x + 2.5 * s} ${y - 2.5 * s}L${x + 12 * s} ${y}L${x + 2.5 * s} ${y + 2.5 * s}L${x} ${y + 12 * s}L${x - 2.5 * s} ${y + 2.5 * s}L${x - 12 * s} ${y}L${x - 2.5 * s} ${y - 2.5 * s}Z`} fill={PAPER} stroke={INK} strokeWidth={1.5} strokeLinejoin="round" />
-}
-
-function Heart({ x, y, s }: { x: number; y: number; s: number }) {
-  return <path transform={`translate(${x} ${y}) scale(${s})`} d="M0 6C-10 -2 -10 -10 -4.5 -10C-2 -10 -.5 -8 0 -6.5C.5 -8 2 -10 4.5 -10C10 -10 10 -2 0 6Z" fill="#f3c6d3" stroke={INK} strokeWidth={1.4} />
 }
 
 // ---------------------------------------------------------------- the ring close-up
@@ -341,15 +344,6 @@ function RingCloseUp({ t }: { t: number }) {
   )
 }
 
-// ---------------------------------------------------------------- the selfie sketch, traced from the photo
-function SelfieLines({ k }: { k: number }) {
-  const all = [...SELFIE.bg.map(d => [d, SOFT, 1.5] as const), ...SELFIE.contour.map(d => [d, INK, 2.4] as const),
-    ...SELFIE.feat.map(d => [d, INK, 2.2] as const), ...SELFIE.detail.map(d => [d, INK, 1.6] as const)]
-  return <g fill="none" strokeLinecap="round" strokeLinejoin="round">
-    {all.map(([d, c, w], i) => <path key={i} d={d} stroke={c} strokeWidth={w} pathLength={1} strokeDasharray={1} strokeDashoffset={1 - clamp(k * 1.6 - (i / all.length) * .6)} />)}
-  </g>
-}
-
 // ---------------------------------------------------------------- the component
 export default function ProposalPolaroid({ play, caption = 'we said yes!', still = false, at, style }: { play: boolean; caption?: string; still?: boolean; at?: number; style?: CSSProperties }) {
   const reduce = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
@@ -378,19 +372,19 @@ export default function ProposalPolaroid({ play, caption = 'we said yes!', still
   const frame = Math.floor(t * FPS)
   const boil = t < T.flash ? frame % 3 : 3   // the lines wobble each frame like redrawn pencil, then freeze (filter 4: grain only)
   const zoom = prog(t, T.zoom, T.zoomEnd)
-  const cam = `translate(${lerp(310, 300, zoom)} ${lerp(310, 318, zoom)}) scale(${lerp(1, 2.05, zoom)}) translate(${-lerp(310, 426, zoom)} ${-lerp(310, 352, zoom)})`
-  const story = t < T.pov + .4
+  // after the proposal the camera eases in on our faces, towards where they sit in the photo
+  const push = prog(t, T.phoneUp + .2, T.reveal + 1.8)
+  const sx = lerp(lerp(310, 300, zoom), 253, push), sy = lerp(lerp(310, 318, zoom), 262, push)
+  const cx = lerp(lerp(310, 426, zoom), 404, push), cy = lerp(lerp(310, 352, zoom), 288, push)
+  const cam = `translate(${sx} ${sy}) scale(${lerp(lerp(1, 2.05, zoom), 5, push)}) translate(${-cx} ${-cy})`
   const closeUp = t >= T.ring && t < T.ringEnd
-  const pov = prog(t, T.pov, T.povEnd)
-  const flash = t >= T.flash ? clamp(1 - (t - T.flash) / .5) : 0
   const reveal = clamp((t - T.reveal) / (T.revealEnd - T.reveal))
-  const ps = poses(t)
-  const phoneAt = (() => { const p = place(ps.s, SARA); const a = p.s.arm(ps.s.armF, p.hx, p.hy)[1]; return [p.hx + a[0] * ps.s.face, p.hy + a[1]] as Pt })()
+  const ps = poses(Math.min(t, T.flash))   // the selfie pose freezes while the photo comes through
 
   return (
     <figure className="polaroid" style={style}>
       <div className="polaroid-pic">
-        <svg viewBox={`0 0 ${S} ${S}`} role="img" aria-label="A hand-drawn animation: Sara and Michael hike to a mountain summit, Michael kneels and proposes, Sara says yes, he puts the ring on her finger, and they take a selfie that turns into the real photo.">
+        <svg viewBox={`0 0 ${S} ${S}`} role="img" aria-label="A hand-drawn animation: Sara and Michael hike up Pump Peak, looking out over Vancouver and the mountains. Michael kneels and proposes, Sara smiles and nods yes, he puts the ring on her finger, and they take a selfie that turns into the real photo.">
           <defs>
             {[1, 2, 3, 4].map(seed => <filter key={seed} id={`boil${seed}`} x="-5%" y="-5%" width="110%" height="110%">
               {seed < 4 && <><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves={2} seed={seed * 7} />
@@ -426,34 +420,20 @@ export default function ProposalPolaroid({ play, caption = 'we said yes!', still
           <rect width={S} height={S} fill={PAPER} />
 
           {!final && <g filter={`url(#boil${boil + 1})`}>
-            {story && !closeUp && <g opacity={t >= T.pov ? 1 - pov : 1}>
+            {!closeUp && t < T.end && <g opacity={clamp(1 - reveal * 1.7)}>
               <g transform={cam}>
                 <Scenery t={t} />
-                {ps.heart > 0 && <Heart x={418} y={252 - ps.heart * 10} s={.5 + ps.heart * .5} />}
                 <Person p={ps.s} w={SARA} extra={ps.phone ? hand => <rect x={hand[0] - 4} y={hand[1] - 13} width={9} height={16} rx={2} fill={INK} /> : undefined} />
                 <Person p={ps.m} w={MICHAEL} extra={ps.box ? hand => <RingBox at={[hand[0], hand[1]]} /> : undefined} />
               </g>
             </g>}
             {closeUp && <RingCloseUp t={t} />}
-            {t >= T.pov && <g>
-              {/* the phone screen grows into the whole picture */}
-              <g transform={`translate(${lerp(phoneAt[0], 0, pov)} ${lerp(phoneAt[1], 0, pov)}) scale(${lerp(.04, 1, pov)})`}>
-                <rect width={S} height={S} fill={PAPER} />
-                <SelfieLines k={clamp((t - T.pov) / (T.flash - T.pov))} />
-                {t < T.flash && <g fill="none" stroke={INK} strokeWidth={2}>
-                  <rect x={8} y={8} width={S - 16} height={S - 16} rx={34} />
-                  <circle cx={S / 2} cy={S - 54} r={22} fill={PAPER} /><circle cx={S / 2} cy={S - 54} r={15} />
-                </g>}
-              </g>
-            </g>}
           </g>}
 
           {/* the real photo comes through the sketch, first in pencil greys, then in colour */}
           {(t >= T.reveal || final) && <g mask={final ? undefined : 'url(#pp-reveal)'}>
             <image href={photoSrc} width={S} height={S} filter={final ? undefined : 'url(#pp-tone)'} preserveAspectRatio="xMidYMid slice" />
           </g>}
-          {!final && t >= T.reveal && t < T.end && <g opacity={1 - reveal}><SelfieLines k={1} /></g>}
-          {flash > 0 && <rect width={S} height={S} fill="#fff" opacity={flash} />}
         </svg>
       </div>
       <figcaption style={{ opacity: final || t >= T.revealEnd - .6 ? 1 : 0 }}>{caption}</figcaption>
