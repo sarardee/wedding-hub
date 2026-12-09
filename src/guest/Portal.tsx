@@ -12,6 +12,11 @@ export default function Portal() {
   const [editing, setEditing] = useState(false)
 
   useEffect(() => { if (token && state === 'ok') supabase.rpc('guest_mark_opened', { p_token: token }) }, [token, state])
+  const [updates, setUpdates] = useState<GuestUpdate[]>([])
+  const replied = data?.household.rsvp_submitted_at
+  useEffect(() => {
+    if (token && state === 'ok') supabase.rpc('guest_updates', { p_token: token }).then(({ data }) => setUpdates((data ?? []) as GuestUpdate[]))
+  }, [token, state, replied])
 
   if (state === 'loading') return <div className="center-msg"><p>Loading…</p></div>
   if (state !== 'ok' || !data || !token) return <NotFound />
@@ -29,6 +34,7 @@ export default function Portal() {
 
   return (
     <>
+      {updates.length > 0 && <a className="upd-strip" href="#updates"><span aria-hidden="true">📣</span><span><b>{updates.length > 1 ? 'Latest update: ' : 'Update: '}</b>{updates[0].subject}</span><span className="go">Read</span></a>}
       <header className="hero" id="top">
         <p className="hi">dear {greetingNames(data).toLowerCase()},</p>
         <h1>{s.couple || 'Sara & Michael'}</h1>
@@ -56,6 +62,7 @@ export default function Portal() {
       ]} />
 
       <main>
+        {updates.length > 0 && <GuestUpdates list={updates} />}
         <figure className="band">
           <img src={`${photo}walk-bw.jpg`} alt={`${s.couple || 'Sara & Michael'}, laughing and walking hand in hand down a palm-lined street`} width={1600} height={1097} loading="eager" />
           <figcaption>can’t wait to celebrate with you</figcaption>
@@ -223,6 +230,7 @@ function RsvpForm({ token, data, onDone, onCancel }: { token: string; data: P; o
   })
   const [diet, setDiet] = useState<Record<string, boolean>>({})
   const [msg, setMsg] = useState(data.household.rsvp_message ?? '')
+  const [email, setEmail] = useState(data.household.email ?? '')
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -243,10 +251,11 @@ function RsvpForm({ token, data, onDone, onCancel }: { token: string; data: P; o
     if (!mode) { setErr('Please choose one of the answers above.'); return }
     if (guests.some(g => evs.some(ev => a[g.id].responses[ev.key] === undefined))) { setErr(solo ? 'Please pick yes, maybe or no for each part of the day.' : 'Please pick yes, maybe or no for everyone, for each part of the day.'); return }
     if (late && guests.some(g => a[g.id].responses.dinner === 'maybe')) { setErr('The reply-by date has passed, so please choose yes or no for dinner.'); return }
+    if (email.trim() && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim())) { setErr('That email address doesn’t look right. Please check it, or leave it blank.'); return }
     setBusy(true); setErr('')
     const payload = {
       guests: guests.map(g => ({ id: g.id, name: a[g.id].name, dietary: a[g.id].dietary, responses: a[g.id].responses })),
-      song: '', message: msg,
+      song: '', message: msg, email: email.trim(),
     }
     const { data: d, error } = await supabase.rpc('guest_submit_rsvp', { p_token: token, p_data: payload })
     setBusy(false)
@@ -319,6 +328,9 @@ function RsvpForm({ token, data, onDone, onCancel }: { token: string; data: P; o
       </div>}
 
       {mode && <div className="rv-more">
+        <label htmlFor="em">Email for wedding updates <small>(optional)</small></label>
+        <input id="em" type="email" inputMode="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com" />
+        <p className="rv-hint">We’ll only use it to send you news about the day, like parking or time changes.</p>
         <label htmlFor="msg">Leave a message for Michael and Sara <small>(optional)</small></label>
         <textarea id="msg" value={msg} onChange={e => setMsg(e.target.value)} rows={3} />
       </div>}
@@ -473,6 +485,9 @@ function Thanks({ data, onEdit }: { data: P; onEdit: () => void }) {
           ))}
         </ul>
         {diets.length > 0 && <p className="rc-diet"><b>Dietary notes:</b> {diets.map(g => solo ? g.dietary : `${who(g)}: ${g.dietary}`).join(' · ')}</p>}
+        {data.household.email
+          ? <p className="rc-mail">Updates will go to <b>{data.household.email}</b></p>
+          : <p className="rc-mail">Want wedding updates by email? <button type="button" className="rc-link" onClick={onEdit}>Add your email</button></p>}
         {!solo && <p className="rc-key"><span className="rc-pill yes"><span aria-hidden="true">✓</span>going</span><span className="rc-pill maybe"><span aria-hidden="true">?</span>maybe</span><span className="rc-pill no"><span aria-hidden="true">✕</span>not going</span></p>}
       </div>
 
@@ -627,5 +642,26 @@ function JumpNav({ couple, links }: { couple: string; links: [string, string][] 
         {links.map(([id, label]) => <li key={id}><a href={`#${id}`} onClick={() => setOpen(false)}>{label}</a></li>)}
       </ul>
     </nav>
+  )
+}
+
+type GuestUpdate = { id: string; subject: string; body: string; created_at: string }
+
+/** Updates the couple posted for this guest, newest first; older ones fold away. */
+function GuestUpdates({ list }: { list: GuestUpdate[] }) {
+  const [all, setAll] = useState(false)
+  const day = (iso: string) => new Date(iso).toLocaleDateString('en-CA', { month: 'long', day: 'numeric' })
+  const shown = all ? list : list.slice(0, 1)
+  return (
+    <section className="s upd" id="updates" aria-label="Updates from Sara and Michael"><div className="wrap">
+      {shown.map((u, i) => (
+        <article key={u.id} className="upd-card">
+          <p className="upd-k">{i === 0 ? (list.length > 1 ? 'Latest update' : 'Update') : 'Earlier update'} · {day(u.created_at)}</p>
+          <h2>{u.subject}</h2>
+          {u.body.split(/\n{2,}/).map((p, j) => <p key={j} className="upd-p">{p}</p>)}
+        </article>
+      ))}
+      {list.length > 1 && <button type="button" className="linkbtn upd-more" onClick={() => setAll(a => !a)}>{all ? 'Show only the latest' : `See ${list.length - 1} earlier update${list.length > 2 ? 's' : ''}`}</button>}
+    </div></section>
   )
 }

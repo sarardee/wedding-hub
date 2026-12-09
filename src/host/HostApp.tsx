@@ -9,6 +9,7 @@ import PhotosAdmin from './PhotosAdmin'
 import HostsAdmin from './HostsAdmin'
 import RequestsAdmin from './RequestsAdmin'
 import PrivateDetails from './PrivateDetails'
+import Updates from './Updates'
 import { Budget, Content, Decisions, Documents, Questions, Schedule, SettingsPage, Tasks, Vendors } from './Pages'
 
 export type Host = { id: string; email: string; display_name: string | null; role: 'owner' | 'editor' | 'viewer'; sections: string[] | null }
@@ -19,6 +20,7 @@ export const useHost = () => useContext(HostCtx)
 export const SECTIONS: { key: string; path: string; label: string; icon: string }[] = [
   { key: 'overview', path: '', label: 'Overview', icon: '🏠' },
   { key: 'guests', path: 'guests', label: 'Guests & invites', icon: '💌' },
+  { key: 'updates', path: 'updates', label: 'Updates & alerts', icon: '📣' },
   { key: 'requests', path: 'requests', label: 'Requests & notes', icon: '🎵' },
   { key: 'seating', path: 'seating', label: 'Seating', icon: '🪑' },
   { key: 'schedule', path: 'schedule', label: 'Schedule', icon: '🕐' },
@@ -52,7 +54,8 @@ export default function HostApp() {
   if (!session) return <Login />
   if (!me) return <NoAccess email={session.user.email} />
 
-  const can = (section: string, write = false) => {
+  const can = (s: string, write = false) => {
+    const section = s === 'updates' ? 'guests' : s
     if (me.role === 'owner') return true
     if (section === 'hosts') return false
     if (section !== 'overview' && me.sections && !me.sections.includes(section)) return false
@@ -88,6 +91,7 @@ function Shell() {
         <Routes>
           <Route index element={<Overview />} />
           <Route path="guests" element={page('guests', <Guests />)} />
+          <Route path="updates" element={page('updates', <Updates />)} />
           <Route path="requests" element={page('requests', <RequestsAdmin />)} />
           <Route path="seating" element={page('seating', <Seating />)} />
           <Route path="schedule" element={page('schedule', <Schedule />)} />

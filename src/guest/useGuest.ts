@@ -6,7 +6,7 @@ export type GuestPerson = { id: string; name: string | null; is_plus_one: boolea
 export type Reply = boolean | 'maybe'
 export type GuestEvent = { key: string; name: string; time_label: string | null; starts_at: string | null; venue_name: string | null; address: string | null; maps_query: string | null; description: string | null }
 export type Portal = {
-  household: { display_name: string; group: 'A' | 'B' | 'C'; invited_events: string[]; rsvp_submitted_at: string | null; rsvp_message: string | null }
+  household: { display_name: string; group: 'A' | 'B' | 'C'; invited_events: string[]; rsvp_submitted_at: string | null; rsvp_message: string | null; email?: string | null }
   unlocked: boolean
   deadline_passed?: boolean
   settings: Record<string, any>

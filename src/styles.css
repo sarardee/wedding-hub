@@ -596,3 +596,30 @@ nav.jump .jump-bar,nav.jump .jump-list{display:none}
 .split .ok .rv-x{flex:none;background:rgba(248,247,229,.12);color:var(--c)}
 .rc-evs.solo>li{display:grid;grid-template-columns:minmax(0,1fr) auto}
 .rv-cancel{margin:6px 0 0;text-align:center}.rv-cancel .linkbtn{font-size:14.5px;color:#cfd3c2}
+
+/* host: updates */
+.upd-row{display:flex;gap:14px;align-items:flex-start;padding:12px 0;border-top:1px solid #eee}
+.upd-row:first-of-type{border-top:0}
+.upd-acts{display:flex;flex-direction:column;gap:6px;flex:none}
+@media (max-width:640px){.upd-row{flex-direction:column}.upd-acts{flex-direction:row;flex-wrap:wrap}}
+.upd-preview{margin-top:14px;background:var(--g);color:var(--c);border-radius:14px;padding:22px 24px;max-width:520px}
+.upd-preview .up-dear{text-align:center;font:400 14px 'Courier Prime',monospace;color:#dfe2d2;margin:0}
+.upd-preview .up-subj{text-align:center;font:400 26px/1.2 Georgia,serif;margin:10px 0 14px}
+.upd-preview .up-p{font:400 15px/1.6 Arial,sans-serif;color:#eceadb;margin:0 0 12px;white-space:pre-line}
+.upd-preview .up-btn{display:table;margin:14px auto 0;background:var(--c);color:var(--g);border-radius:999px;padding:11px 24px;font:700 15px Arial,sans-serif}
+
+/* guest: updates + email */
+.upd-strip{display:flex;align-items:center;gap:10px;padding:10px clamp(16px,5vw,28px);background:#f4e6bf;color:#3d2a0c;text-decoration:none;font:400 14px/1.35 'DM Sans',sans-serif}
+.upd-strip>span:nth-child(2){flex:1;min-width:0}
+.upd-strip .go{flex:none;font-weight:700;text-decoration:underline}
+section.upd{padding:28px 0 0}
+.upd-card{background:var(--paper);border:1px solid var(--line);border-left:4px solid var(--o);border-radius:12px;padding:16px 18px;margin:0 0 12px}
+.upd-k{margin:0 0 4px;font:600 12px 'DM Sans',sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--od)}
+.upd-card h2{margin:0 0 8px;font:400 28px/1.1 'Instrument Serif',serif;color:var(--g)}
+.upd-p{margin:0 0 10px;font:400 15px/1.6 'DM Sans',sans-serif;white-space:pre-line}
+.upd-p:last-child{margin-bottom:0}
+.upd-more{color:var(--g);font-size:14px;padding:2px 0}
+.rv-hint{margin:6px 0 14px;font:400 13px/1.45 'DM Sans',sans-serif;color:#cfd3c2}
+.rc-mail{margin:4px 0 0;padding-top:10px;border-top:1px solid var(--line);font:400 13.5px/1.5 'DM Sans',sans-serif;color:var(--m);overflow-wrap:anywhere}
+.rc-mail b{color:var(--k);font-weight:600}
+.rc-link{border:0;background:none;padding:0;color:var(--g);font:600 13.5px 'DM Sans',sans-serif;text-decoration:underline;cursor:pointer}
