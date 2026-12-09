@@ -37,9 +37,9 @@ export default function Portal() {
         <p className="when">{prettyDate(s.wedding_date)}<br />{s.city}</p>
         <div className="cta">
           {unlocked && hasMaybe(data)
-            ? <><a className="btn btn-light" href="#rsvp">Confirm your maybe</a><span className="by">please change it to a yes or no by {prettyDate(s.rsvp_deadline).replace(/^\w+, /, '')}</span></>
+            ? <><a className="btn btn-light" href="#rsvp" onClick={() => setEditing(true)}>Update RSVP</a><span className="by">you said maybe, please change it to a yes or no by {prettyDate(s.rsvp_deadline).replace(/^\w+, /, '')}</span></>
             : unlocked
-            ? <><a className="btn btn-light" href="#rsvp">You’re all set ✓</a><span className="by">see your reply or change it below</span></>
+            ? <><a className="btn btn-light" href="#rsvp" onClick={() => setEditing(true)}>Update RSVP</a><span className="by">✓ thanks for replying! you can change it any time</span></>
             : <><a className="btn btn-light" href="#rsvp">Reply to our invitation</a><span className="by">please reply by {prettyDate(s.rsvp_deadline).replace(/^\w+, /, '')}</span></>}
         </div>
         <Countdown iso={data.events[0]?.starts_at} />
@@ -109,7 +109,8 @@ export default function Portal() {
           <p className="sub">please reply by {prettyDate(s.rsvp_deadline)}</p>
           {unlocked && !editing
             ? <Thanks data={data} onEdit={() => setEditing(true)} />
-            : <RsvpForm key={data.guests.map(g => g.id).join()} token={token} data={data} onDone={d => { setData(d); setEditing(false); setTimeout(() => document.getElementById('rsvp')?.scrollIntoView(), 50) }} />}
+            : <RsvpForm key={data.guests.map(g => g.id).join()} token={token} data={data} onDone={d => { setData(d); setEditing(false); setTimeout(() => document.getElementById('rsvp')?.scrollIntoView(), 50) }}
+                onCancel={() => { setEditing(false); setTimeout(() => document.getElementById('rsvp')?.scrollIntoView(), 50) }} />}
           <SplitInvite token={token} data={data} onData={setData} />
         </div></section>
       </main>
@@ -206,7 +207,7 @@ const CloseX = ({ label, onClick }: { label: string; onClick: () => void }) =>
   <button type="button" className="rv-x" aria-label={label} title="Close" onClick={onClick}>×</button>
 
 /** The RSVP: one tap for the usual answers, or per event and per person (yes, maybe or no) when it's mixed. */
-function RsvpForm({ token, data, onDone }: { token: string; data: P; onDone: (d: P) => void }) {
+function RsvpForm({ token, data, onDone, onCancel }: { token: string; data: P; onDone: (d: P) => void; onCancel?: () => void }) {
   const evs = data.events
   const guests = data.guests
   const solo = guests.length === 1
@@ -332,7 +333,8 @@ function RsvpForm({ token, data, onDone }: { token: string; data: P; onDone: (d:
       </div>}
 
       {err && <div className="err" role="alert">{err}</div>}
-      <button className="btn btn-light send" type="submit" disabled={busy}>{busy ? 'Sending…' : 'Send RSVP'}</button>
+      <button className="btn btn-light send" type="submit" disabled={busy}>{busy ? 'Sending…' : data.unlocked ? 'Update RSVP' : 'Send RSVP'}</button>
+      {data.unlocked && onCancel && <p className="rv-cancel"><button type="button" className="linkbtn" onClick={onCancel}>Keep my current reply</button></p>}
       <p className="note">{data.settings.contact_note}</p>
     </form>
   )
@@ -360,13 +362,13 @@ function SplitInvite({ token, data, onData }: { token: string; data: P; onData: 
     const { data: d } = await supabase.rpc('guest_portal', { p_token: token })
     setBusy(false)
     if (d) onData(d as P)
-    setMsg({ ok: true, t: r?.sent ? `Done! We emailed ${names} their own invite at ${email.trim()}.` : `Done! ${names} now has their own invite. We’ll email it to ${email.trim()} soon.` })
+    setMsg({ ok: true, t: r?.sent ? `✓ ${names} has their own invite now. We sent it to ${email.trim()}.` : `✓ ${names} has their own invite now. We’ll email it to ${email.trim()} shortly.` })
     setPick(new Set()); setEmail(''); setOpen(false)
   }
 
   return (
     <div className="split">
-      {msg?.ok && <p className="ok" role="status">{msg.t}</p>}
+      {msg?.ok && <p className="ok" role="status"><span>{msg.t}</span><CloseX label="Dismiss" onClick={() => setMsg(null)} /></p>}
       {!open
         ? data.guests.length > 1 && <button type="button" className="linkbtn" onClick={() => { setOpen(true); setMsg(null) }}>Someone here would rather reply on their own? Send them their own invite</button>
         : <form onSubmit={send} className="split-f">
@@ -442,25 +444,83 @@ function AskBox({ token, data }: { token: string; data: P }) {
 }
 
 function Thanks({ data, onEdit }: { data: P; onEdit: () => void }) {
+  const solo = data.guests.length === 1
   const vals = data.guests.flatMap(g => Object.values(g.responses))
   const yes = vals.includes(true), maybe = vals.includes('maybe')
   const by = prettyDate(data.settings.rsvp_deadline).replace(/^\w+, /, '')
-  const mark = (v: Reply | undefined) => v === true ? 'yes' : v === 'maybe' ? 'maybe' : 'no'
+  const sent = data.household.rsvp_submitted_at && new Date(data.household.rsvp_submitted_at).toLocaleDateString('en-CA', { month: 'long', day: 'numeric' })
+  const who = (g: P['guests'][number]) => g.name || (g.is_plus_one ? 'Plus-one' : 'Guest')
+  const maybeEvs = data.events.filter(e => data.guests.some(g => g.responses[e.key] === 'maybe')).map(e => evName(e.name).toLowerCase())
+  const going = data.events.filter(e => data.guests.some(g => g.responses[e.key] === true || g.responses[e.key] === 'maybe'))
+  const diets = data.guests.filter(g => g.dietary)
   return (
-    <div className="thanks" role="status">
+    <div className="done" role="status">
+      <p className="done-badge"><span aria-hidden="true">✓</span> Reply received{sent ? ` · ${sent}` : ''}</p>
       <p className="big">{yes ? 'See you there!' : maybe ? 'Hope you can make it!' : 'We’ll miss you!'}</p>
-      <p>{yes || maybe ? 'Thank you for letting us know. The rest of the website is now open to you.' : 'Thank you for letting us know. We’ll be thinking of you.'}</p>
-      <ul className="summary">
-        {data.guests.map(g => (
-          <li key={g.id}><b>{g.name || 'Plus-one'}</b>
-            <span className="rv-sum">{data.events.map(e => <span key={e.key} className={mark(g.responses[e.key])}>{evName(e.name)}: {mark(g.responses[e.key])}</span>)}</span>
-            {g.dietary && <span className="small">{g.dietary}</span>}</li>
-        ))}
-      </ul>
-      {maybe && <p className="rv-note">Still a maybe? Please change it to a yes or a no by <b>{by}</b>. We’ll send you a reminder.</p>}
-      <button type="button" className={maybe ? 'btn btn-light' : 'linkbtn'} onClick={onEdit}>{maybe ? 'Update our reply' : 'Change our reply'}</button>
+      <p className="done-lead">{yes || maybe
+        ? 'Thank you! Addresses and the full schedule are now open to you on this page.'
+        : 'Thank you for letting us know. We’ll be thinking of you.'}</p>
+
+      <div className="reply-card">
+        <div className="rc-top">
+          <h3>{solo ? 'Your reply' : 'Your replies'}</h3>
+          <button type="button" className="rc-edit" onClick={onEdit}>Update RSVP</button>
+        </div>
+        <ul className={`rc-evs${solo ? ' solo' : ''}`}>
+          {data.events.map(e => (
+            <li key={e.key}>
+              <div className="rc-ev"><b>{evName(e.name)}</b><small>{[e.time_label?.replace(/ until late$/, ''), e.venue_name].filter(Boolean).join(' · ')}</small></div>
+              <ul className="rc-who">
+                {data.guests.map(g => {
+                  const v = g.responses[e.key]
+                  const k = v === true ? 'yes' : v === 'maybe' ? 'maybe' : 'no'
+                  const label = k === 'yes' ? 'Going' : k === 'maybe' ? 'Maybe' : 'Not going'
+                  return <li key={g.id} className={`rc-pill ${k}`}><span aria-hidden="true">{k === 'yes' ? '✓' : k === 'maybe' ? '?' : '✕'}</span>{solo ? label : <>{who(g)}<span className="sr"> – {label}</span></>}</li>
+                })}
+              </ul>
+            </li>
+          ))}
+        </ul>
+        {diets.length > 0 && <p className="rc-diet"><b>Dietary notes:</b> {diets.map(g => solo ? g.dietary : `${who(g)}: ${g.dietary}`).join(' · ')}</p>}
+        {!solo && <p className="rc-key"><span className="rc-pill yes"><span aria-hidden="true">✓</span>going</span><span className="rc-pill maybe"><span aria-hidden="true">?</span>maybe</span><span className="rc-pill no"><span aria-hidden="true">✕</span>not going</span></p>}
+      </div>
+
+      {maybe && <div className="rv-note done-maybe">
+        <p>Still deciding on the {maybeEvs.join(' and ')}? Please change it to a yes or a no by <b>{by}</b>. We’ll send you a reminder.</p>
+        <button type="button" className="btn btn-light" onClick={onEdit}>Update RSVP</button>
+      </div>}
+
+      {going.length > 0 && <div className="done-next">
+        <a href="#day">See the schedule</a>
+        <a href="#where">Get directions</a>
+        <button type="button" onClick={() => downloadIcs(data, going)}>Add to calendar</button>
+      </div>}
     </div>
   )
+}
+
+/** A calendar file with the events this household said yes or maybe to. Each ends when the next begins; the last runs four hours. */
+function downloadIcs(data: P, evs: GuestEvent[]) {
+  const all = data.events.filter(e => e.starts_at).sort((x, y) => +new Date(x.starts_at!) - +new Date(y.starts_at!))
+  const fmt = (d: Date) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')
+  const esc = (t: string) => t.replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/([,;])/g, '\\$1')
+  const couple = data.settings.couple || 'Sara & Michael'
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//michaelandsara.life//wedding//EN', 'CALSCALE:GREGORIAN']
+  for (const e of evs) {
+    if (!e.starts_at) continue
+    const start = new Date(e.starts_at)
+    const next = all[all.findIndex(x => x.key === e.key) + 1]
+    const end = next?.starts_at ? new Date(next.starts_at) : new Date(+start + 4 * 3600e3)
+    const where = [e.venue_name, e.address?.replace(/\n/g, ', ')].filter(Boolean).join(', ')
+    lines.push('BEGIN:VEVENT', `UID:${e.key}-20270410@michaelandsara.life`, `DTSTAMP:${fmt(new Date())}`, `DTSTART:${fmt(start)}`, `DTEND:${fmt(end)}`,
+      `SUMMARY:${esc(`${couple}: ${evName(e.name).toLowerCase()}`)}`, ...(where ? [`LOCATION:${esc(where)}`] : []),
+      `DESCRIPTION:${esc([e.description, location.href.split('#')[0]].filter(Boolean).join('\n\n'))}`, 'END:VEVENT')
+  }
+  lines.push('END:VCALENDAR')
+  const url = URL.createObjectURL(new Blob([lines.join('\r\n')], { type: 'text/calendar;charset=utf-8' }))
+  const link = Object.assign(document.createElement('a'), { href: url, download: 'sara-and-michael-wedding.ics' })
+  document.body.appendChild(link); link.click(); link.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 5000)
 }
 
 const KINDS: [string, string][] = [['song', 'A song request'], ['food', 'A food or drink idea'], ['entertainment', 'An activity or entertainment idea'], ['other', 'Something else']]
