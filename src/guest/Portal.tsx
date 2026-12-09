@@ -40,7 +40,7 @@ export default function Portal() {
       <header className="hero" id="top">
         <p className="hi">dear {greetingNames(data).toLowerCase()},</p>
         <h1>{s.couple || 'Sara & Michael'}</h1>
-        <p className="gm">{party ? 'just got married! let’s party' : 'are getting married!'}</p>
+        <p className="gm">{party ? <>are getting married!<br />come party with us!</> : 'are getting married!'}</p>
         <p className="dt">04.10.27</p>
         <p className="when">{prettyDate(s.wedding_date)}<br />{s.city}</p>
         <div className="cta">

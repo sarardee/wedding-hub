@@ -126,7 +126,7 @@ export default function InviteCard({ demo }: { demo?: 'A' | 'C' } = {}) {
           <div className="card-more"><div>
             <button type="button" className="linkbtn again" onClick={() => { setStill(false); setReplay(r => r + 1) }} tabIndex={stage === 'final' ? 0 : -1}>↻ watch our story again</button>
             {names && <p className="dear">dear {names},</p>}
-            <p className="lead">{party ? 'we got married! come celebrate with us at' : 'together with our families, we invite you to the wedding of'}</p>
+            <p className="lead">{party ? <>We are getting married!<br />Come party with us!</> : 'together with our families, we invite you to the wedding of'}</p>
             <h1>{couple}</h1>
             <p className="date">{prettyDate(s.wedding_date) || 'Saturday, April 10, 2027'}</p>
             <EventList events={data.events} city={s.city} unlocked={data.unlocked} party={party} />

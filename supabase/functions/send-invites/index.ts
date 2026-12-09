@@ -199,7 +199,7 @@ ${h.email ? `<div style="font-size:12px;color:#888;margin-top:6px">Email for upd
       const link = template === 'maybe' ? `${site}/w/${h.token}#rsvp` : `${site}/i/${h.token}`
       const cta = template === 'maybe' ? 'Update your RSVP' : 'Open your invitation'
       const party = h.group_code === 'C'
-      const gif = `${site}/email/${party ? 'card-party' : 'card'}.gif`
+      const gif = `${site}/email/card.gif`
       // Invitations: greeting, title, the photo (with its "click to open" button), date and RSVP-by; the rest waits behind the click.
       const isInvite = template !== 'maybe' && template !== 'reminder'
       const cheer = party ? 'Come party with us!' : 'Celebrate with us!'
@@ -223,7 +223,7 @@ ${fromName ? `<tr><td style="padding:10px 22px 0;text-align:center;font-family:A
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">
 <table role="presentation" width="100%" style="max-width:520px;background:#0c1f17;border-radius:18px;color:#f8f7e5" cellpadding="0" cellspacing="0">
 <tr><td style="padding:28px 28px 0;text-align:center;font-family:'Courier New',monospace;font-size:16px;color:#dfe2d2">dear ${esc(names.toLowerCase())},</td></tr>
-<tr><td align="center" style="padding:16px 20px 0"><a href="${link}"><img src="${gif}" width="440" alt="${party ? 'Sara & Michael just got married! Saturday, April 10, 2027' : 'Sara & Michael are getting married! Saturday, April 10, 2027'}" style="display:block;width:100%;max-width:440px;border-radius:12px;border:0"></a></td></tr>
+<tr><td align="center" style="padding:16px 20px 0"><a href="${link}"><img src="${gif}" width="440" alt="Sara & Michael are getting married! Saturday, April 10, 2027" style="display:block;width:100%;max-width:440px;border-radius:12px;border:0"></a></td></tr>
 ${fromName ? `<tr><td style="padding:18px 30px 0;text-align:center;font-family:'Courier New',monospace;font-size:14px;color:#dfe2d2">${esc(fromName)} passed along your very own invitation, so you can reply yourself.</td></tr>` : ''}
 <tr><td style="padding:22px 30px 0;text-align:center;font-size:19px;line-height:1.5">${esc(t?.greeting ?? '')}</td></tr>
 <tr><td style="padding:12px 30px 0;text-align:center;font-family:'Courier New',monospace;font-size:15px;line-height:1.6;color:#dfe2d2">${esc(t?.body ?? '')}</td></tr>
