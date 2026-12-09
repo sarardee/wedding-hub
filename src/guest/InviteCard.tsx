@@ -58,15 +58,6 @@ export default function InviteCard({ demo }: { demo?: 'A' | 'C' } = {}) {
     if (!demo && token && state === 'ok') supabase.rpc('guest_mark_opened', { p_token: token })
   }, [token, state])
   useEffect(() => () => timers.current.forEach(clearTimeout), [])
-  // when the details open below the photo, glide the page down so the card sits near the top
-  useEffect(() => {
-    if (stage !== 'final' || still || !card.current) return
-    const id = window.setTimeout(() => {
-      const top = (card.current?.getBoundingClientRect().top ?? 0) + window.scrollY - 16
-      if (top > window.scrollY + 8) window.scrollTo({ top, behavior: 'smooth' })
-    }, 500)
-    return () => clearTimeout(id)
-  }, [stage, still])
   useEffect(() => { if (demo) { const t = window.setTimeout(open, 1100); return () => clearTimeout(t) } }, [demo])
 
   function open() {

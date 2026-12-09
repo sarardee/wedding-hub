@@ -306,7 +306,9 @@ table.ht tfoot td{font-weight:700;background:#fbfaf3}
 /* ================================================================ the invitation: envelope → unfold → story → card */
 .inv{--cw:min(88vw,420px,calc(100svh - 150px));--paperc:#f7f3e8;
   min-height:100svh;display:grid;place-content:start center;justify-items:center;padding:max(56px,calc((100svh - var(--cw)) / 2)) 0 40px;overflow:hidden;position:relative;
-  background-color:#1b1d1c;color:var(--c);transition:--paperc .9s ease}
+  background-color:#1b1d1c;color:var(--c);transition:--paperc .9s ease,padding-top 1.6s cubic-bezier(.45,0,.15,1)}
+/* as the details open under the photo, the card drifts up a little */
+.inv.st-final{padding-top:max(24px,calc((100svh - var(--cw)) / 2 - min(130px,12svh)))}
 @property --paperc{syntax:'<color>';inherits:true;initial-value:#f7f3e8}
 /* while the paper stands in for the film's card it wears that card's colour, then warms to our cream */
 .inv.st-handoff{--paperc:#e8f0f2;transition:none}
