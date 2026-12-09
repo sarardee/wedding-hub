@@ -635,3 +635,6 @@ section.upd{padding:28px 0 0}
 .copy-btn:hover { background: rgba(12,31,23,.06); }
 .copy-btn:focus-visible { outline: 2px solid #0c1f17; outline-offset: 2px; }
 .copy-btn.done { background: #0c1f17; color: #f8f7e5; border-color: #0c1f17; }
+
+/* Seating planner (an iframe so its own styles and 3D view stay separate) */
+.planner-frame{display:block;width:100%;height:calc(100dvh - 170px);min-height:620px;border:1px solid var(--line, #d9d6c3);border-radius:14px;background:#fff}
