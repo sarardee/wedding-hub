@@ -173,8 +173,10 @@ ${h.email ? `<div style="font-size:12px;color:#888;margin-top:6px">Email for upd
     }
 
     const key = Deno.env.get('RESEND_API_KEY')
-    const { data: settings } = await admin.from('settings').select('key,value').in('key', ['email_from', 'site_url', 'couple'])
+    const { data: settings } = await admin.from('settings').select('key,value').in('key', ['email_from', 'site_url', 'couple', 'wedding_date', 'rsvp_deadline'])
     const s = Object.fromEntries((settings ?? []).map(r => [r.key, r.value]))
+    const longDate = (iso: unknown) => new Date(`${String(iso)}T12:00:00Z`).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
+    const when = longDate(s.wedding_date ?? '2027-04-10'), rsvpBy = longDate(s.rsvp_deadline ?? '2027-01-10')
     if (!key || !s.email_from || !s.site_url) {
       return json({ error: 'Automatic email isn’t set up yet (needs an email service key, a sender address and the website address). Use “Send them yourself” for now.' }, 400)
     }
@@ -196,12 +198,19 @@ ${h.email ? `<div style="font-size:12px;color:#888;margin-top:6px">Email for upd
       const gif = `${site}/email/${party ? 'card-party' : 'card'}.gif`
       // Invitations are just the sealed envelope: everything else waits behind the click.
       const isInvite = template !== 'maybe' && template !== 'reminder'
-      const html = isInvite ? `<!doctype html><html><head><meta name="color-scheme" content="light only"></head><body style="margin:0;padding:0;background:#ffffff">
-<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent">${esc(t?.greeting ?? 'You’re invited!')} Tap the envelope to open.</div>
+      const title = `You’ve been invited to Michael and Sara’s ${party ? 'Wedding Party' : 'Wedding'}`
+      const html = isInvite ? `<!doctype html><html><head><meta name="color-scheme" content="light only"></head><body style="margin:0;padding:0;background:#efede0">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent">${esc(title)}. ${esc(when)}.</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px">
-${fromName ? `<p style="margin:0 0 14px;font-family:Georgia,serif;font-size:15px;color:#4f5a54">${esc(fromName)} passed along your very own invitation.</p>` : ''}
-<a href="${link}" style="display:block;max-width:440px;text-decoration:none"><img src="${site}/email/envelope.jpg" width="440" alt="A sealed invitation from Sara &amp; Michael. Tap to open." style="display:block;width:100%;max-width:440px;height:auto;border:0;border-radius:14px"></a>
-</td></tr></table></body></html>` : `<!doctype html><html><body style="margin:0;background:#efede0;padding:24px 12px;font-family:Georgia,serif">
+<table role="presentation" width="100%" style="max-width:480px;background:#f8f7e5;border-radius:18px" cellpadding="0" cellspacing="0">
+<tr><td style="padding:30px 28px 0;text-align:center;font-family:'Courier New',monospace;font-size:16px;color:#4f5a54">dear ${esc(names.toLowerCase())},</td></tr>
+${fromName ? `<tr><td style="padding:10px 28px 0;text-align:center;font-family:Arial,sans-serif;font-size:14px;color:#4f5a54">${esc(fromName)} passed along your very own invitation.</td></tr>` : ''}
+<tr><td style="padding:14px 28px 0;text-align:center;font-family:Georgia,serif;font-size:25px;line-height:1.3;color:#0c1f17">You’ve been invited to<br>${esc(title.replace(/^You’ve been invited to /, ''))}</td></tr>
+<tr><td align="center" style="padding:22px 20px 0"><a href="${link}" style="display:block;text-decoration:none"><img src="${site}/email/invite-photo.jpg" width="440" alt="Click to open your invitation" style="display:block;width:100%;max-width:440px;height:auto;border:0;border-radius:12px"></a></td></tr>
+<tr><td style="padding:24px 28px 0;text-align:center;font-family:Georgia,serif;font-size:22px;color:#0c1f17">${esc(when)}</td></tr>
+<tr><td style="padding:12px 28px 0;text-align:center;font-family:Arial,sans-serif;font-size:15px;line-height:1.6;color:#3c4540"><a href="${link}" style="color:#0c1f17;font-weight:bold">Open your invitation</a> to see the details.</td></tr>
+<tr><td style="padding:4px 28px 30px;text-align:center;font-family:Arial,sans-serif;font-size:15px;line-height:1.6;color:#3c4540">RSVP by ${esc(rsvpBy)}.</td></tr>
+</table></td></tr></table></body></html>` : `<!doctype html><html><body style="margin:0;background:#efede0;padding:24px 12px;font-family:Georgia,serif">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">
 <table role="presentation" width="100%" style="max-width:520px;background:#0c1f17;border-radius:18px;color:#f8f7e5" cellpadding="0" cellspacing="0">
 <tr><td style="padding:28px 28px 0;text-align:center;font-family:'Courier New',monospace;font-size:16px;color:#dfe2d2">dear ${esc(names.toLowerCase())},</td></tr>
@@ -212,7 +221,8 @@ ${fromName ? `<tr><td style="padding:18px 30px 0;text-align:center;font-family:'
 <tr><td align="center" style="padding:26px 20px 30px"><a href="${link}" style="display:inline-block;background:#f8f7e5;color:#0c1f17;text-decoration:none;font-family:Arial,sans-serif;font-weight:bold;font-size:18px;padding:16px 34px;border-radius:999px">${cta}</a></td></tr>
 <tr><td style="padding:0 30px 28px;text-align:center;font-family:'Courier New',monospace;font-size:13px;color:#b9c0b0">This link is just for you. Questions? Text Sara or Michael.<br>with love, ${esc(String(s.couple ?? 'Sara & Michael'))}</td></tr>
 </table></td></tr></table></body></html>`
-      const text = `${names},\n\n${fromName ? `${fromName} passed along your very own invitation, so you can reply yourself.\n\n` : ''}${t?.greeting ?? ''}\n\n${t?.body ?? ''}\n\n${cta}: ${link}\n\nLove, ${s.couple ?? 'Sara & Michael'}`
+      const text = isInvite ? `Dear ${names},\n\n${fromName ? `${fromName} passed along your very own invitation.\n\n` : ''}${title}\n\n${when}\n\nOpen your invitation to see the details: ${link}\n\nRSVP by ${rsvpBy}.\n\nLove, ${s.couple ?? 'Sara & Michael'}`
+        : `${names},\n\n${fromName ? `${fromName} passed along your very own invitation, so you can reply yourself.\n\n` : ''}${t?.greeting ?? ''}\n\n${t?.body ?? ''}\n\n${cta}: ${link}\n\nLove, ${s.couple ?? 'Sara & Michael'}`
       const r = await fetch('https://api.resend.com/emails', {
         method: 'POST',
         headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
