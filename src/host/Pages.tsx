@@ -126,7 +126,7 @@ export function Schedule() {
     { key: 'starts_at', label: 'Starts at (for countdown)', list: false },
     { key: 'venue_name', label: 'Venue' },
     { key: 'address', label: 'Address', type: 'textarea' },
-    { key: 'maps_query', label: 'Maps search text', list: false, help: 'What to search for in Google/Apple Maps' },
+    { key: 'maps_query', label: 'Maps search text', list: false, help: 'Only used when there is no address. The map buttons always search the address above.' },
     { key: 'address_after_rsvp', label: 'Hide address until RSVP', type: 'bool', help: 'Only guests who have replied see the address' },
     { key: 'description', label: 'Description', type: 'textarea', list: false },
     { key: 'sort', label: 'Order', type: 'number', list: false },

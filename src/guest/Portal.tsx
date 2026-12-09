@@ -140,7 +140,9 @@ function venues(events: GuestEvent[]) {
 }
 
 function Place({ e, unlocked }: { e: GuestEvent & { label: string }; unlocked: boolean }) {
-  const q = encodeURIComponent(e.maps_query || `${e.venue_name} ${e.address ?? ''}`)
+  // Map links search the street address the hosts typed in, so a business with a similar name can't hijack the pin.
+  const addr = e.address?.split('\n').map(l => l.trim()).filter(Boolean).join(', ')
+  const q = encodeURIComponent(addr || e.maps_query || e.venue_name || '')
   return (
     <div className="card place">
       <h3>{e.label}</h3>
@@ -150,7 +152,7 @@ function Place({ e, unlocked }: { e: GuestEvent & { label: string }; unlocked: b
             <p className="ad">{e.address}</p>
             <div className="links">
               <a href={`https://www.google.com/maps/search/?api=1&query=${q}`} target="_blank" rel="noopener">Google Maps</a>
-              <a href={`https://maps.apple.com/?q=${q}`} target="_blank" rel="noopener">Apple Maps</a>
+              <a href={addr ? `https://maps.apple.com/?address=${q}` : `https://maps.apple.com/?q=${q}`} target="_blank" rel="noopener">Apple Maps</a>
             </div>
           </>
         : <span className="soon">{unlocked ? 'Address coming soon. We’ll let you know.' : 'Full address shared after you RSVP'}</span>}
