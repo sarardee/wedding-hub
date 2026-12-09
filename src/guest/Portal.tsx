@@ -23,6 +23,8 @@ export default function Portal() {
 
   const s = data.settings
   const party = data.household.group === 'C'
+  // Songs, snacks and games are for the dinner and party, so guests coming only to the ceremony don't get the requests box.
+  const reception = data.household.invited_events.some(e => e !== 'ceremony')
   const unlocked = data.unlocked
   const byKind = (k: string) => data.content.filter(c => c.section === k)
   const wear = byKind('dress_code')
@@ -55,7 +57,7 @@ export default function Portal() {
         ['day', 'The day'], ['where', 'Where'],
         ...(wear.length > 0 ? [['wear', 'What to wear'] as [string, string]] : []),
         ['know', 'Good to know'],
-        ...(unlocked ? [['requests', 'Requests'] as [string, string]] : []),
+        ...(unlocked && reception ? [['requests', 'Requests'] as [string, string]] : []),
         ...(showGifts ? [['gifts', 'Gifts'] as [string, string]] : []),
         ...(showPhotos ? [['photos', 'Photos'] as [string, string]] : []),
         ['rsvp', 'RSVP'],
@@ -80,7 +82,7 @@ export default function Portal() {
                 ))}
             </ol>
           </div>
-          {!unlocked && <Teaser />}
+          {!unlocked && <Teaser reception={reception} />}
         </div></section>
 
         <section className="s" id="where"><div className="wrap">
@@ -101,7 +103,7 @@ export default function Portal() {
           <AskBox token={token} data={data} />
         </div></section>
 
-        {unlocked && <Requests token={token} data={data} onData={setData} />}
+        {unlocked && reception && <Requests token={token} data={data} onData={setData} />}
 
         {showGifts && <section className="s" id="gifts"><div className="wrap">
           <h2 className="h">Gifts</h2>
@@ -167,11 +169,11 @@ function Place({ e, unlocked }: { e: GuestEvent & { label: string }; unlocked: b
   )
 }
 
-function Teaser() {
+function Teaser({ reception }: { reception: boolean }) {
   return (
     <div className="locked">
       <b>Reply to unlock the rest of the website</b>
-      <ul className="unlock-list"><li>the full schedule</li><li>addresses</li><li>song & food requests</li><li>gift details</li><li>photos after the wedding</li></ul>
+      <ul className="unlock-list"><li>the full schedule</li><li>addresses</li>{reception && <li>song & food requests</li>}<li>gift details</li><li>photos after the wedding</li></ul>
     </div>
   )
 }
