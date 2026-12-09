@@ -25,6 +25,8 @@ export default function Portal() {
   const party = data.household.group === 'C'
   // Songs, snacks and games are for the dinner and party, so guests coming only to the ceremony don't get the requests box.
   const reception = data.household.invited_events.some(e => e !== 'ceremony')
+  // Places whose address is only shown once they reply.
+  const hiddenAddrs = venues(data.events).filter(v => !v.address).map(v => v.venue_name?.replace(/^the /i, '') || '')
   const unlocked = data.unlocked
   const byKind = (k: string) => data.content.filter(c => c.section === k)
   const wear = byKind('dress_code')
@@ -82,7 +84,12 @@ export default function Portal() {
                 ))}
             </ol>
           </div>
-          {!unlocked && <Teaser reception={reception} />}
+          {!unlocked && <Teaser items={[
+            ...(party ? [] : ['the full schedule']),
+            ...(hiddenAddrs.length ? [hiddenAddrs.length > 1 || !hiddenAddrs[0] ? 'addresses' : `the ${hiddenAddrs[0]} address`] : []),
+            ...(reception ? ['song & food requests'] : []),
+            'gift details',
+          ]} />}
         </div></section>
 
         <section className="s" id="where"><div className="wrap">
@@ -169,11 +176,12 @@ function Place({ e, unlocked }: { e: GuestEvent & { label: string }; unlocked: b
   )
 }
 
-function Teaser({ reception }: { reception: boolean }) {
+// What replying opens up, for this guest's group.
+function Teaser({ items }: { items: string[] }) {
   return (
     <div className="locked">
       <b>Reply to unlock the rest of the website</b>
-      <ul className="unlock-list"><li>the full schedule</li><li>addresses</li>{reception && <li>song & food requests</li>}<li>gift details</li><li>photos after the wedding</li></ul>
+      <ul className="unlock-list">{items.map(t => <li key={t}>{t}</li>)}</ul>
     </div>
   )
 }
