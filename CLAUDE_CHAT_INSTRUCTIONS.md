@@ -34,7 +34,7 @@ or the `hosts` table unless we explicitly ask for that exact change. If somethin
 | Venue address, times of the three parts | `events` | keys: `ceremony`, `dinner`, `party`. `address_after_rsvp=true` hides the address until a guest RSVPs |
 | Anything guests should read (FAQ, dress code, gifts, travel, hotels) | `guest_content` | section: dress_code, faq, gifts, details, travel, stay, other; `unlock`: always/after_rsvp; `event_keys` / `groups` limit who sees it; `published` |
 | Invite email wording | `email_templates` | keys A, B, C, reminder |
-| A guest or invite change | `households` + `guests` | group_code A (ceremony+dinner+party), B (ceremony+party), C (party only). One household = one invite link |
+| A guest or invite change | `households` + `guests` | group_code A (ceremony+dinner+party), B (ceremony only), C (party only). One household = one invite link |
 | Seating | `seating_tables`, `seat_assignments` | |
 | Site settings (e-transfer email, RSVP lock, photo page) | `settings` | value is JSON, e.g. `'"name@example.com"'` or `'true'` |
 | Anything else we decided | `decisions` | always add one with `source='chat'` |
