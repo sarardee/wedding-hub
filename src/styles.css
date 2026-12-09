@@ -338,7 +338,8 @@ table.ht tfoot td{font-weight:700;background:#fbfaf3}
 .env-seal:focus-visible{outline:2px solid var(--c);outline-offset:4px;border-radius:50%}
 .st-sealed .env-seal:hover{transform:scale(1.06) rotate(-4deg)}
 @keyframes env-float{50%{translate:0 -6px}}
-.inv:not(.st-sealed) .env-seal{transform:scale(1.25) rotate(-25deg);opacity:0;pointer-events:none}
+/* like a real sealed envelope, the wax stays on the front pocket while the flap lifts off behind it */
+.inv:not(.st-sealed) .env-seal{pointer-events:none;cursor:default}
 .inv:not(.st-sealed) .env-flap{transform:rotateX(-180deg);z-index:1}
 /* once the card is out, the envelope slips away downwards */
 /* the whole envelope slips away (the 'translate' property, so the flap's hinge rotation is untouched) */

@@ -85,7 +85,7 @@ export default function InviteCard({ demo }: { demo?: 'A' | 'C' } = {}) {
           <div className="env-part env-front" aria-hidden="true"><EnvelopeFront /></div>
           <div className="env-part env-flap" aria-hidden="true">
             <div className="flap-face"><svg viewBox="0 0 400 170" preserveAspectRatio="none"><path d="M0 0H400L214 162Q200 172 186 162Z" fill="url(#env-paper)" stroke="rgba(90,70,40,.18)" /></svg></div>
-            <div className="flap-face flap-in"><svg viewBox="0 0 400 170" preserveAspectRatio="none"><path d="M0 0H400L214 162Q200 172 186 162Z" fill="url(#env-inside)" stroke="rgba(90,70,40,.18)" /></svg></div>
+            <div className="flap-face flap-in"><svg viewBox="0 0 400 170" preserveAspectRatio="none"><path d="M0 0H400L214 162Q200 172 186 162Z" fill="url(#env-lining)" stroke="rgba(90,70,40,.18)" /></svg></div>
           </div>
           <button type="button" className="env-part env-seal" onClick={open} aria-label="Open your invitation" disabled={stage !== 'sealed'}><Seal /></button>
         </>}
@@ -149,6 +149,7 @@ function EnvelopeBack() {
       <defs>
         <linearGradient id="env-paper" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#f6efdf" /><stop offset="1" stopColor="#eee4cf" /></linearGradient>
         <linearGradient id="env-inside" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#e3d8c0" /><stop offset="1" stopColor="#ebe2cd" /></linearGradient>
+        <linearGradient id="env-lining" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fdfbf6" /><stop offset="1" stopColor="#f4efe4" /></linearGradient>
       </defs>
       <rect width="400" height="272" rx="6" fill="url(#env-inside)" />
       <rect width="400" height="40" fill="rgba(60,45,20,.10)" />
@@ -159,9 +160,9 @@ function EnvelopeBack() {
 function EnvelopeFront() {
   return (
     <svg viewBox="0 0 400 272" preserveAspectRatio="none">
-      <path d="M0 6Q0 0 6 0L196 128Q200 131 204 128L394 0Q400 0 400 6V266Q400 272 394 272H6Q0 272 0 266Z" fill="url(#env-paper)" />
-      <path d="M0 272L176 140Q200 124 224 140L400 272" fill="none" stroke="rgba(90,70,40,.16)" strokeWidth="1.4" />
-      <path d="M2 4L190 132M398 4L210 132" stroke="rgba(90,70,40,.12)" strokeWidth="1.2" />
+      <path d="M0 6Q0 0 6 0L194 159Q200 164 206 159L394 0Q400 0 400 6V266Q400 272 394 272H6Q0 272 0 266Z" fill="url(#env-paper)" />
+      <path d="M0 272L178 172Q200 158 222 172L400 272" fill="none" stroke="rgba(90,70,40,.16)" strokeWidth="1.4" />
+      <path d="M2 4L190 156M398 4L210 156" stroke="rgba(90,70,40,.12)" strokeWidth="1.2" />
     </svg>
   )
 }
