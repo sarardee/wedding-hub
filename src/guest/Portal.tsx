@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useMemo, useState } from 'react'
+import { FormEvent, useEffect, useMemo, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { errText, supabase } from '../lib/supabase'
 import { NotFound } from './InviteCard'
@@ -29,7 +29,7 @@ export default function Portal() {
 
   return (
     <>
-      <header className="hero">
+      <header className="hero" id="top">
         <p className="hi">dear {greetingNames(data).toLowerCase()},</p>
         <h1>{s.couple || 'Sara & Michael'}</h1>
         <p className="gm">{party ? 'just got married! let’s party' : 'are getting married!'}</p>
@@ -45,15 +45,15 @@ export default function Portal() {
         <Countdown iso={data.events[0]?.starts_at} />
       </header>
 
-      <nav className="jump" aria-label="Sections"><div className="wrap">
-        <a href="#day">The day</a><a href="#where">Where</a>
-        {wear.length > 0 && <a href="#wear">What to wear</a>}
-        <a href="#know">Good to know</a>
-        {unlocked && <a href="#requests">Requests</a>}
-        {showGifts && <a href="#gifts">Gifts</a>}
-        {showPhotos && <a href="#photos">Photos</a>}
-        <a href="#rsvp">RSVP</a>
-      </div></nav>
+      <JumpNav couple={s.couple || 'Sara & Michael'} links={[
+        ['day', 'The day'], ['where', 'Where'],
+        ...(wear.length > 0 ? [['wear', 'What to wear'] as [string, string]] : []),
+        ['know', 'Good to know'],
+        ...(unlocked ? [['requests', 'Requests'] as [string, string]] : []),
+        ...(showGifts ? [['gifts', 'Gifts'] as [string, string]] : []),
+        ...(showPhotos ? [['photos', 'Photos'] as [string, string]] : []),
+        ['rsvp', 'RSVP'],
+      ]} />
 
       <main>
         <figure className="band">
@@ -545,5 +545,36 @@ function Photos({ token }: { token: string }) {
         : photos.length === 0 ? <p className="muted">No photos yet. Check back soon!</p>
         : <div className="photos-grid">{photos.map(p => <a key={p.id} href={p.url} target="_blank" rel="noopener"><img src={p.url} alt={p.caption || 'Wedding photo'} loading="lazy" /></a>)}</div>}
     </div></section>
+  )
+}
+
+/* Section links: a row of pills on wider screens, a "Menu" dropdown on phones. */
+function JumpNav({ couple, links }: { couple: string; links: [string, string][] }) {
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const out = (e: PointerEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false) }
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
+    document.addEventListener('pointerdown', out)
+    document.addEventListener('keydown', esc)
+    return () => { document.removeEventListener('pointerdown', out); document.removeEventListener('keydown', esc) }
+  }, [open])
+  return (
+    <nav className={`jump${open ? ' open' : ''}`} aria-label="Sections" ref={ref}>
+      <div className="wrap jump-pills">
+        {links.map(([id, label]) => <a key={id} href={`#${id}`}>{label}</a>)}
+      </div>
+      <div className="wrap jump-bar">
+        <a className="jump-brand" href="#top" onClick={() => setOpen(false)}>{couple}</a>
+        <a className="jump-rsvp" href="#rsvp" onClick={() => setOpen(false)}>RSVP</a>
+        <button type="button" className="jump-menu" aria-expanded={open} aria-controls="jump-list" onClick={() => setOpen(o => !o)}>
+          <span className="jump-ico" aria-hidden="true"><i /><i /><i /></span>Menu
+        </button>
+      </div>
+      <ul id="jump-list" className="jump-list" hidden={!open}>
+        {links.map(([id, label]) => <li key={id}><a href={`#${id}`} onClick={() => setOpen(false)}>{label}</a></li>)}
+      </ul>
+    </nav>
   )
 }
