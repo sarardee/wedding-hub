@@ -166,7 +166,7 @@ ${h.email ? `<div style="font-size:12px;color:#888;margin-top:6px">Email for upd
           || Date.now() - new Date(dst.created_at).getTime() > 3600e3) return json({ error: 'That invite can’t be sent from here.' }, 403)
       household_ids = [dst.id]; template = 'invite'; fromName = src.display_name
     } else {
-      if (!(await hostOk())) return json({ error: 'Only hosts can send invites.' }, 403)
+      if (!(await hostOk()) && !(await cronOk())) return json({ error: 'Only hosts can send invites.' }, 403)
       household_ids = body.household_ids
       if (!Array.isArray(household_ids) || household_ids.length === 0) return json({ error: 'No invites selected.' }, 400)
       if (household_ids.length > 200) return json({ error: 'Send at most 200 at a time.' }, 400)
