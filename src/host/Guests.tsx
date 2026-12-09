@@ -201,7 +201,7 @@ function HouseholdEditor({ h, all, write, onClose, onChanged }: { h: Household |
         <label className="field"><span>Invite name (as it appears on the card)</span><input className="hin" disabled={!write} value={f.display_name} onChange={e => set('display_name', e.target.value)} placeholder="Rachel & Charlie" /></label>
         <div className="row">
           <label className="field"><span>Group</span><select className="hsel" disabled={!write} value={f.group_code} onChange={e => {
-            const g = e.target.value; set('group_code', g); set('invited_events', g === 'A' ? EVENTS : g === 'B' ? ['ceremony', 'party'] : ['party']) }}>
+            const g = e.target.value; set('group_code', g); set('invited_events', g === 'A' ? EVENTS : g === 'B' ? ['ceremony'] : ['party']) }}>
             {Object.entries(GROUP_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
           <div className="field"><span>Invited to</span><div className="row">{EVENTS.map(ev => (
             <label key={ev} className="check" style={{ flex: 'none' }}><input type="checkbox" disabled={!write} checked={f.invited_events.includes(ev)}

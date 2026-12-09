@@ -7,7 +7,7 @@ type Update = { id: string; subject: string; body: string; audience: string; sho
 export const AUDIENCES: [string, string][] = [
   ['all', 'Everyone'],
   ['group:A', 'Group A (ceremony, dinner & party)'],
-  ['group:B', 'Group B (ceremony & party)'],
+  ['group:B', 'Group B (ceremony only)'],
   ['group:C', 'Group C (party only)'],
   ['event:ceremony', 'Everyone coming to the ceremony'],
   ['event:dinner', 'Everyone coming to dinner'],

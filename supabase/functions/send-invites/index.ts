@@ -213,7 +213,7 @@ ${h.email ? `<div style="font-size:12px;color:#888;margin-top:6px">Email for upd
 ${fromName ? `<tr><td style="padding:10px 22px 0;text-align:center;font-family:Arial,sans-serif;font-size:14px;color:#4f5a54">${esc(fromName)} passed along your very own invitation.</td></tr>` : ''}
 <tr><td style="padding:12px 22px 0;text-align:center;font-family:Georgia,serif;font-size:30px;line-height:1.2;color:#0c1f17">We’re getting married!</td></tr>
 <tr><td style="padding:6px 22px 0;text-align:center;font-family:Georgia,serif;font-style:italic;font-size:21px;line-height:1.3;color:#0c1f17">${esc(cheer)}</td></tr>
-<tr><td align="center" style="padding:22px 16px 0"><a href="${link}" style="display:block;text-decoration:none"><img src="${site}/email/invite-photo.jpg" width="440" alt="Click to open your invitation" style="display:block;width:100%;max-width:440px;height:auto;border:0;border-radius:12px"></a></td></tr>
+<tr><td align="center" style="padding:22px 16px 0"><a href="${link}" style="display:block;text-decoration:none"><img src="${site}/email/invite-photo.jpg?v=2" width="440" alt="Click to open your invitation" style="display:block;width:100%;max-width:440px;height:auto;border:0;border-radius:12px"></a></td></tr>
 <tr><td style="padding:24px 22px 0;text-align:center;font-family:Georgia,serif;font-size:22px;color:#0c1f17">${esc(when)}</td></tr>
 <tr><td style="padding:12px 22px 0;text-align:center;font-family:Arial,sans-serif;font-size:15px;line-height:1.6;color:#3c4540"><a href="${link}" style="color:#0c1f17;font-weight:bold">Open your invitation</a> to see the details.</td></tr>
 <tr><td style="padding:4px 22px 28px;text-align:center;font-family:Arial,sans-serif;font-size:15px;line-height:1.6;color:#3c4540">RSVP by ${esc(rsvpBy)}.</td></tr>
