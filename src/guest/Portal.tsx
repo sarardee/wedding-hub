@@ -220,9 +220,7 @@ function RsvpForm({ token, data, onDone, onCancel }: { token: string; data: P; o
     return all.every(v => v === true) ? 'all' : all.every(v => v === false) ? 'none' : 'custom'
   })
   const [diet, setDiet] = useState<Record<string, boolean>>({})
-  const [extras, setExtras] = useState(false)
-  const [song, setSong] = useState('')
-  const [msg, setMsg] = useState('')
+  const [msg, setMsg] = useState(data.household.rsvp_message ?? '')
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -246,7 +244,7 @@ function RsvpForm({ token, data, onDone, onCancel }: { token: string; data: P; o
     setBusy(true); setErr('')
     const payload = {
       guests: guests.map(g => ({ id: g.id, name: a[g.id].name, dietary: a[g.id].dietary, responses: a[g.id].responses })),
-      song, message: msg,
+      song: '', message: msg,
     }
     const { data: d, error } = await supabase.rpc('guest_submit_rsvp', { p_token: token, p_data: payload })
     setBusy(false)
@@ -319,17 +317,8 @@ function RsvpForm({ token, data, onDone, onCancel }: { token: string; data: P; o
       </div>}
 
       {mode && <div className="rv-more">
-        {!extras
-          ? <button type="button" className="linkbtn" onClick={() => setExtras(true)}>+ {evs.some(e => e.key === 'party') ? 'Add a song request or a note for us' : 'Add a note for us'}</button>
-          : <div className="rv-box rv-extras">
-              <CloseX label="Close the song request and note" onClick={() => { setExtras(false); setSong(''); setMsg('') }} />
-              {evs.some(e => e.key === 'party') && <>
-                <label htmlFor="sg">A song that gets you on the dance floor <small>(optional)</small></label>
-                <input id="sg" value={song} onChange={e => setSong(e.target.value)} autoComplete="off" autoFocus />
-              </>}
-              <label htmlFor="msg">A note for us <small>(optional)</small></label>
-              <textarea id="msg" value={msg} onChange={e => setMsg(e.target.value)} autoFocus={!evs.some(e => e.key === 'party')} />
-            </div>}
+        <label htmlFor="msg">Leave a message for Michael and Sara <small>(optional)</small></label>
+        <textarea id="msg" value={msg} onChange={e => setMsg(e.target.value)} rows={3} />
       </div>}
 
       {err && <div className="err" role="alert">{err}</div>}
