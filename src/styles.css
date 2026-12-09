@@ -375,32 +375,35 @@ table.ht tfoot td{font-weight:700;background:#fbfaf3}
 
 /* the open card */
 .card-open{position:relative;z-index:7;width:var(--cw);background-color:var(--paperc);background-image:var(--grain);color:var(--g);
-  box-shadow:0 22px 40px -20px rgba(0,0,0,.6),0 1px 2px rgba(0,0,0,.2);border-radius:2px;animation:card-settle .9s ease both}
-@keyframes card-settle{from{box-shadow:0 18px 22px -8px rgba(0,0,0,.4)}}
+  box-shadow:0 22px 40px -20px rgba(0,0,0,.6),0 1px 2px rgba(0,0,0,.2);border-radius:2px;transform-origin:0 0;
+  transition:transform .85s cubic-bezier(.3,.7,.25,1),box-shadow .85s ease}
+.st-handoff .card-open{box-shadow:0 2px 4px rgba(0,0,0,.15)}
+/* the story fades in on the card as it arrives */
+.card-pic>svg{transition:opacity .9s ease}
+.inv:is(.st-handoff,.st-lift) .card-pic>svg{opacity:0}
 .card-pic{position:relative;width:var(--cw);height:var(--cw)}
 .card-pic svg{display:block;width:100%;height:100%}
 .crease{position:absolute;pointer-events:none;opacity:.32}
 .crease.v{left:50%;top:0;bottom:0;width:2px;margin-left:-1px;background:linear-gradient(90deg,rgba(255,255,255,.35),rgba(60,45,20,.18))}
 .crease.h{top:50%;left:0;right:0;height:2px;margin-top:-1px;background:linear-gradient(180deg,rgba(255,255,255,.35),rgba(60,45,20,.18))}
 .card-more{display:grid;grid-template-rows:0fr;transition:grid-template-rows 1.2s cubic-bezier(.3,.7,.2,1)}
-.card-more>div{overflow:hidden;text-align:center;padding:0 clamp(18px,6vw,34px);opacity:0;transition:opacity .9s ease .35s}
+.card-more>div{overflow:hidden;text-align:center;padding:0 clamp(24px,8vw,44px);opacity:0;transition:opacity .9s ease .2s}
 .st-final .card-more{grid-template-rows:1fr}
 .st-final .card-more>div{opacity:1}
-.card-more .dear{margin:4px 0 0;font:400 15px 'Courier Prime',monospace;color:#4f5a54}
-.card-more .lead{margin:16px auto 6px;max-width:300px;font:300 15px/1.5 'DM Sans',sans-serif;color:#4f5a54}
-.card-more h1{margin:0;font:400 clamp(42px,12.5vw,60px)/1 'Instrument Serif',serif;letter-spacing:-.005em;white-space:nowrap}
-.card-more .date{margin:10px 0 0;font:italic 400 clamp(21px,6vw,26px) 'Instrument Serif',serif}
+.card-more .dear{margin:22px 0 0;font:400 15px 'Courier Prime',monospace;color:#4f5a54}
+.card-more .lead{margin:20px auto 14px;max-width:270px;font:300 15px/1.65 'DM Sans',sans-serif;letter-spacing:.01em;color:#4f5a54}
+.card-more h1{margin:0;font:400 clamp(46px,13.5vw,66px)/1 'Instrument Serif',serif;letter-spacing:-.005em;white-space:nowrap}
+.card-more .date{margin:14px 0 0;font:italic 400 clamp(22px,6.4vw,28px) 'Instrument Serif',serif}
 .card-more .where{margin:6px 0 0;font:400 15px 'Courier Prime',monospace}
-.inv-events{list-style:none;margin:20px 0 0;padding:16px 0 0;border-top:1px solid var(--line);display:grid;gap:12px}
-.inv-events li{display:grid;grid-template-columns:auto auto;justify-content:center;column-gap:10px;font:400 14px/1.45 'Courier Prime',monospace;color:#3c4540}
-.inv-events b{font:600 13px 'DM Sans',sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--g);text-align:right}
-.inv-events .tm{text-align:left}
-.inv-events .vn,.inv-events .ad{grid-column:1/-1}
-.inv-events .vn{font-weight:700}
+.inv-events{list-style:none;margin:34px 0 0;padding:30px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);display:grid;gap:28px}
+.inv-events li{display:flex;flex-direction:column;align-items:center;gap:3px;font:400 14px/1.45 'DM Sans',sans-serif;color:#3c4540}
+.inv-events b{font:600 12px 'DM Sans',sans-serif;letter-spacing:.2em;text-transform:uppercase;color:#6c756f}
+.inv-events .tm{font:400 26px/1.15 'Instrument Serif',serif;color:var(--g);margin:2px 0 4px}
+.inv-events .vn{font-weight:500;font-size:15px;color:var(--g)}
 .inv-events .ad{color:#6c756f;font-size:13px}
-.inv-rsvp{margin-top:24px;width:min(100%,300px)}
-.card-more .by{margin:8px 0 0;font:300 14px 'DM Sans',sans-serif;color:#4f5a54}
+.inv-rsvp{margin-top:32px;width:min(100%,300px)}
+.card-more .by{margin:12px 0 0;font:300 14px 'DM Sans',sans-serif;color:#4f5a54}
 .card-more .again{display:block;margin:6px -6px 0 auto;padding:6px;font-size:14px;color:#4f5a54}
-.card-more .love{margin:8px 0 26px;font:italic 400 19px 'Instrument Serif',serif;color:#4f5a54}
+.card-more .love{margin:30px 0 36px;font:italic 400 22px 'Instrument Serif',serif;color:#4f5a54}
 
 @media (prefers-reduced-motion:reduce){.env-part,.env-flap,.sheet,.half,.qb,.card-more,.card-more>div{transition:none!important;animation:none!important}}

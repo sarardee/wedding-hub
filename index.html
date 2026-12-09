@@ -10,7 +10,11 @@
 <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=Instrument+Serif:ital@0;1&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 </head>
 <body>
-<div id="root"></div>
+<script>
+// an invitation link shows its envelope straight away, before the app has loaded
+if (/^\/i\//.test(location.pathname)) document.write('<div id="root"><div style="position:fixed;inset:0;background:#1b1d1c"><img src="/invite/reel-poster.jpg" alt="" style="position:absolute;left:50%;top:0;height:100svh;aspect-ratio:9/16;transform:translateX(-50%);display:block"></div></div>')
+else document.write('<div id="root"></div>')
+</script>
 <script type="module" src="/src/main.tsx"></script>
 </body>
 </html>

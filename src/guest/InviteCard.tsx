@@ -7,17 +7,15 @@ import { GuestEvent, Portal, greetingNames, prettyDate, useGuest } from './useGu
 
 /*
   The invitation, opened like a real one, over our little film:
-  sealed  → the film waits on its first frame: a gold envelope, our wax seal, "click to open"
+  sealed  → the film waits on its first frame: a green envelope, our wax seal, "click to open"
   opening → the seal lets go and the film plays: the flap opens and a blank card rises out
-  handoff → the film's card becomes real paper (same place, same colour) as the film softens behind it
-  center  → the folded paper lifts to the middle of the screen
-  unfold1 → it unfolds once (top to bottom)…
-  unfold2 → …and again (left to right), flat
-  story   → our pencil-drawn proposal plays on the paper, then turns into the real photo
-  final   → the card settles and the invitation details appear under the photo
+  handoff → the film's card becomes our real card (same place, same colour) as the film softens behind it
+  lift    → the card glides to the middle of the screen
+  story   → our pencil-drawn proposal fades in on it and plays, then turns into the real photo
+  final   → the invitation details appear under the photo
 */
-type Stage = 'sealed' | 'opening' | 'handoff' | 'center' | 'unfold1' | 'unfold2' | 'story' | 'final'
-const ORDER: Stage[] = ['sealed', 'opening', 'handoff', 'center', 'unfold1', 'unfold2', 'story', 'final']
+type Stage = 'sealed' | 'opening' | 'handoff' | 'lift' | 'story' | 'final'
+const ORDER: Stage[] = ['sealed', 'opening', 'handoff', 'lift', 'story', 'final']
 const BASE = import.meta.env.BASE_URL
 
 /** demo = a generic invite with no guest data, used to record the email preview (stops once the film's card is out). */
@@ -33,23 +31,26 @@ export default function InviteCard({ demo }: { demo?: 'A' | 'C' } = {}) {
   const [replay, setReplay] = useState(0)
   const [still, setStill] = useState(false)
   const [muted, setMuted] = useState(sound.muted)
-  const [lift, setLift] = useState<string | undefined>()
   const timers = useRef<number[]>([])
   const film = useRef<HTMLVideoElement>(null)
   const filmCard = useRef<HTMLDivElement>(null)
-  const sheet = useRef<HTMLDivElement>(null)
+  const card = useRef<HTMLElement>(null)
   const handedOff = useRef(false)
-  const fit = useRef({ dx: 0, dy: 0, sx: 1, sy: 1, checked: true })
-  // once the paper is placed over the film's card, check it landed exactly there and nudge it if not (before it is painted)
+  // the moment our card appears it is laid exactly over the film's card (before it is painted), then let go to glide to the middle
   useLayoutEffect(() => {
-    const f = fit.current
-    if (!lift || f.checked) return
-    f.checked = true
-    const c = filmCard.current?.getBoundingClientRect(), s = sheet.current?.querySelector('.hl .qt')?.getBoundingClientRect()
-    if (!c || !s) return
-    const ex = c.left + c.width / 2 - (s.left + s.width / 2), ey = c.top + c.height / 2 - (s.top + s.height / 2)
-    if (Math.abs(ex) > .5 || Math.abs(ey) > .5) { f.dx += ex; f.dy += ey; setLift(liftTransform(f)) }
-  }, [lift])
+    const el = card.current, c = filmCard.current?.getBoundingClientRect()
+    if (stage !== 'handoff' || !el || !c) return
+    const a = el.getBoundingClientRect()
+    if (!a.width || !a.height) return
+    el.style.transition = 'none'
+    el.style.transform = `translate(${(c.left - a.left).toFixed(1)}px, ${(c.top - a.top).toFixed(1)}px) scale(${(c.width / a.width).toFixed(4)}, ${(c.height / a.height).toFixed(4)})`
+  }, [stage])
+  useEffect(() => {
+    if (stage !== 'lift' || !card.current) return
+    const el = card.current
+    el.getBoundingClientRect()          // commit the starting position before letting go
+    el.style.transition = ''; el.style.transform = ''
+  }, [stage])
   const at = (n: Stage) => ORDER.indexOf(stage) >= ORDER.indexOf(n)
   const q = (ms: number, fn: () => void) => timers.current.push(window.setTimeout(fn, ms))
 
@@ -74,34 +75,26 @@ export default function InviteCard({ demo }: { demo?: 'A' | 'C' } = {}) {
     q(2600, handoff)                       // in case the film never reports that it ended
   }
 
-  // the film's card is replaced by real paper, exactly where it is, then the paper lifts to the middle
+  // the film's card is replaced by our card, exactly where it is; it glides to the middle and the story fades in on it
   function handoff() {
     if (handedOff.current) return
     handedOff.current = true
     if (demo) return
-    const c = filmCard.current?.getBoundingClientRect(), s = sheet.current?.querySelector('.hl .qt')?.getBoundingClientRect()
-    if (c && s && c.width && s.width) {
-      const quarter = s.width                                             // the folded paper shows one quarter of the sheet
-      const qx = s.left + s.width / 2, qy = s.top + s.height / 2          // its centre while it rests in the middle
-      const dx = c.left + c.width / 2 - qx, dy = c.top + c.height / 2 - qy
-      fit.current = { dx, dy, sx: c.width / quarter, sy: c.height / quarter, checked: false }
-      setLift(liftTransform(fit.current))
-    }
     setStage('handoff')
-    q(450, () => { setLift(undefined); setStage('center') })
-    q(1400, () => { setStage('unfold1'); sound.unfold() })
-    q(2250, () => { setStage('unfold2'); sound.unfold() })
-    q(3150, () => setStage('story'))
+    q(60, () => setStage('lift'))
+    q(950, () => setStage('story'))
   }
 
   function skip() {
     timers.current.forEach(clearTimeout); timers.current = []
     handedOff.current = true
-    setLift(undefined); setStill(true); setStage('final')
+    if (card.current) { card.current.style.transition = ''; card.current.style.transform = '' }
+    setStill(true); setStage('final')
   }
 
-  if (state === 'loading') return <div className="center-msg"><p>Opening your invitation…</p></div>
-  if (state !== 'ok' || !data) return <NotFound />
+  if (state !== 'ok' && state !== 'loading') return <NotFound />
+  // the envelope shows straight away; the greeting and button arrive with the invitation
+  if (!data) return <main className="inv st-sealed inv-loading"><Film film={film} filmCard={filmCard} /></main>
 
   const s = data.settings
   const couple = s.couple || 'Sara & Michael'
@@ -111,37 +104,24 @@ export default function InviteCard({ demo }: { demo?: 'A' | 'C' } = {}) {
 
   return (
     <main className={`inv st-${stage}`} aria-label={`Invitation to the wedding of ${couple}`}>
-      {/* our film: a gold envelope over a clip of us; it plays when the seal is opened */}
-      <div className="reel-bg" aria-hidden="true" style={{ backgroundImage: `url(${BASE}invite/reel-still.jpg)` }} />
-      <div className="reel">
-        <img className="reel-still" src={`${BASE}invite/reel-still.jpg`} alt="" aria-hidden="true" />
-        <video ref={film} className="reel-film" src={`${BASE}invite/reel.mp4`} poster={`${BASE}invite/reel-poster.jpg`}
-          muted playsInline preload="auto" aria-hidden="true" onEnded={handoff} />
-        <div className="reel-card" ref={filmCard} aria-hidden="true" />
+      <Film film={film} filmCard={filmCard} onEnded={handoff}>
         <p className="inv-hi" aria-hidden={stage !== 'sealed'}>{names ? `dear ${names},` : 'for you'}</p>
         <button type="button" className="env-seal" onClick={open} aria-label="Open your invitation" disabled={stage !== 'sealed'}><Seal /></button>
         <div className="inv-prompt">
           <p>{data.unlocked ? 'your invitation' : 'you’ve got an invitation…'}</p>
           <button type="button" className="btn btn-light" onClick={open} disabled={stage !== 'sealed'}>Click to open</button>
         </div>
-      </div>
+      </Film>
 
       {stage !== 'sealed' && stage !== 'final' && !demo && <button type="button" className="inv-skip" onClick={skip}>Skip ›</button>}
       {!demo && <button type="button" className="inv-sound" onClick={() => { const m = !muted; sound.setMuted(m); setMuted(m); if (!m) sound.unlock() }}
         aria-label={muted ? 'Turn sound on' : 'Turn sound off'} aria-pressed={!muted}>{muted ? <SoundOff /> : <SoundOn />}</button>}
 
       <div className="inv-center">
-        {/* the folded paper: four quarters that unfold like real paper */}
-        {!at('story') && <div className="sheet" ref={sheet} aria-hidden="true" style={lift ? { transform: lift, transition: 'none' } : undefined}>
-          <div className="half hl"><div className="q qt" /><div className="q qb" /></div>
-          <div className="half hr"><div className="q qt" /><div className="q qb" /></div>
-        </div>}
-
         {/* the open card: the story, then the photo and the invitation */}
-        {at('story') && <article className="card-open">
+        {at('handoff') && <article className="card-open" ref={card}>
           <div className="card-pic">
             <ProposalPolaroid bare play={stage === 'story' || replay > 0} still={still} replay={replay} onDone={() => setStage('final')} />
-            <span className="crease v" /><span className="crease h" />
           </div>
           <div className="card-more"><div>
             <button type="button" className="linkbtn again" onClick={() => { setStill(false); setReplay(r => r + 1) }} tabIndex={stage === 'final' ? 0 : -1}>↻ watch our story again</button>
@@ -162,8 +142,18 @@ export default function InviteCard({ demo }: { demo?: 'A' | 'C' } = {}) {
   )
 }
 
-function liftTransform(f: { dx: number; dy: number; sx: number; sy: number }) {
-  return `translate(calc(var(--cw) * .25 + ${f.dx.toFixed(1)}px), calc(var(--cw) * .25 + ${f.dy.toFixed(1)}px)) scale(${f.sx.toFixed(4)}, ${f.sy.toFixed(4)})`
+/** Our film: a green envelope over a clip of us. It waits on its first frame and plays when the seal is opened. */
+function Film({ film, filmCard, onEnded, children }: { film?: React.Ref<HTMLVideoElement>; filmCard?: React.Ref<HTMLDivElement>; onEnded?: () => void; children?: React.ReactNode }) {
+  return <>
+    <div className="reel-bg" aria-hidden="true" style={{ backgroundImage: `url(${BASE}invite/reel-still.jpg)` }} />
+    <div className="reel">
+      <img className="reel-still" src={`${BASE}invite/reel-still.jpg`} alt="" aria-hidden="true" />
+      <video ref={film} className="reel-film" src={`${BASE}invite/reel.mp4`} poster={`${BASE}invite/reel-poster.jpg`}
+        muted playsInline preload="auto" aria-hidden="true" onEnded={onEnded} />
+      <div className="reel-card" ref={filmCard} aria-hidden="true" />
+      {children}
+    </div>
+  </>
 }
 
 function EventList({ events, city, unlocked, party }: { events: GuestEvent[]; city?: string; unlocked: boolean; party: boolean }) {

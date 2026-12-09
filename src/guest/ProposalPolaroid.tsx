@@ -22,7 +22,7 @@ const T = {
   walk: 0.9, walkEnd: 3.2, zoom: 3.2, zoomEnd: 4.1, turn: 4.3, kneel: 5.0, kneelEnd: 5.7, box: 5.8,
   react: 6.5, nod: 7.3, nodEnd: 8.3, ring: 8.4, give: 8.9, ringOn: 9.6, ringDone: 10.1,
   stand: 11.0, standEnd: 11.6, phone: 11.7, phoneUp: 12.3, flash: 13.1,
-  reveal: 13.1, revealEnd: 16.3, end: 16.6,
+  reveal: 13.1, revealEnd: 14.7, end: 14.8,
 }
 
 // ---------------------------------------------------------------- tiny maths helpers
@@ -349,7 +349,7 @@ export default function ProposalPolaroid({ play, caption = 'we said yes!', still
   const boil = t < T.flash ? frame % 3 : 3   // the lines wobble each frame like redrawn pencil, then freeze (filter 4: grain only)
   const zoom = prog(t, T.zoom, T.zoomEnd)
   // after the proposal the camera eases in on our faces, towards where they sit in the photo
-  const push = prog(t, T.phoneUp + .2, T.reveal + 1.8)
+  const push = prog(t, T.phoneUp + .2, T.revealEnd)
   const near = prog(t, T.ring, T.give + .3) - prog(t, T.ringDone + .4, T.stand + .3)   // closer look at the ring going on
   const sx = lerp(lerp(lerp(310, 300, zoom), 310, near), 253, push), sy = lerp(lerp(lerp(310, 318, zoom), 300, near), 262, push)
   const cx = lerp(lerp(lerp(310, 426, zoom), 424, near), 404, push), cy = lerp(lerp(lerp(310, 352, zoom), 338, near), 288, push)
@@ -373,28 +373,11 @@ export default function ProposalPolaroid({ play, caption = 'we said yes!', still
             <pattern id="pp-h2" patternUnits="userSpaceOnUse" width={3.6} height={3.6} patternTransform="rotate(38)"><path d="M0 0V3.6M0 0H3.6" stroke={INK} strokeWidth={.8} opacity={.5} /></pattern>
             <pattern id="pp-h3" patternUnits="userSpaceOnUse" width={2.6} height={2.6} patternTransform="rotate(-32)"><path d="M0 0V2.6" stroke={INK} strokeWidth={.9} opacity={.65} /></pattern>
             <pattern id="pp-h4" patternUnits="userSpaceOnUse" width={7} height={7} patternTransform="rotate(55)"><path d="M0 0V7" stroke={SOFT} strokeWidth={1} opacity={.6} /></pattern>
-            <filter id="pp-ragged" x="-20%" y="-20%" width="140%" height="140%">
-              <feTurbulence type="fractalNoise" baseFrequency=".022" numOctaves={3} seed={4} />
-              <feDisplacementMap in="SourceGraphic" scale={90} />
-              <feGaussianBlur stdDeviation={10} />
-            </filter>
-            <filter id="pp-tone">
-              <feColorMatrix type="saturate" values={String(clamp(reveal * 1.6 - .5))} />
-              <feComponentTransfer>{(['R', 'G', 'B'] as const).map(c => { const k = clamp(reveal * 1.5); const F = c === 'R' ? feFuncR : c === 'G' ? feFuncG : feFuncB; return <F key={c} type="linear" slope={String(lerp(.45, 1, k))} intercept={String(lerp(.5, 0, k))} /> })}</feComponentTransfer>
-            </filter>
-            <mask id="pp-reveal" maskUnits="userSpaceOnUse" x={0} y={0} width={S} height={S}>
-              <rect width={S} height={S} fill="#fff" opacity={clamp(reveal * 2.2) * .55} />
-              <g filter="url(#pp-ragged)">
-                <circle cx={214} cy={320} r={ease(reveal * 1.25 - .12) * 470} fill="#fff" />
-                <circle cx={300} cy={190} r={ease(reveal * 1.25 - .2) * 420} fill="#fff" />
-                <circle cx={350} cy={480} r={ease(reveal * 1.3 - .25) * 380} fill="#fff" />
-              </g>
-            </mask>
           </defs>
           <rect width={S} height={S} fill={PAPER} />
 
           {!final && <g filter={`url(#boil${boil + 1})`}>
-            {t < T.end && <g opacity={clamp(1 - reveal * 1.7)}>
+            {t < T.end && <g opacity={clamp(1 - ease(reveal))}>
               <g transform={cam}>
                 <Scenery t={t} />
                 <Person p={ps.s} w={SARA} extra={ps.phone ? hand => <rect x={hand[0] - 4} y={hand[1] - 13} width={9} height={16} rx={2} fill={INK} />
@@ -408,10 +391,8 @@ export default function ProposalPolaroid({ play, caption = 'we said yes!', still
             </g>}
           </g>}
 
-          {/* the real photo comes through the sketch, first in pencil greys, then in colour */}
-          {(t >= T.reveal || final) && <g mask={final ? undefined : 'url(#pp-reveal)'}>
-            <image href={photoSrc} width={S} height={S} filter={final ? undefined : 'url(#pp-tone)'} preserveAspectRatio="xMidYMid slice" />
-          </g>}
+          {/* the real photo fades in over the whole frame as the sketch fades out */}
+          {(t >= T.reveal || final) && <image href={photoSrc} width={S} height={S} opacity={final ? 1 : ease(reveal)} preserveAspectRatio="xMidYMid slice" />}
         </svg>
   )
   if (bare) return picture
