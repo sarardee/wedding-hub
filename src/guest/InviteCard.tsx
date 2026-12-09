@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import ProposalPolaroid from './ProposalPolaroid'
@@ -6,20 +6,21 @@ import { sound } from './paperSounds'
 import { GuestEvent, Portal, greetingNames, prettyDate, useGuest } from './useGuest'
 
 /*
-  The invitation, opened like a real one:
-  sealed  → the envelope waits, with a gentle "you've got an invitation…"
-  opening → the wax seal lets go and the flap lifts
-  out     → a folded card slides up out of the envelope
-  center  → the envelope drops away and the folded card floats to the middle
-  unfold1 → the card unfolds once (top to bottom)…
+  The invitation, opened like a real one, over our little film:
+  sealed  → the film waits on its first frame: a gold envelope, our wax seal, "click to open"
+  opening → the seal lets go and the film plays: the flap opens and a blank card rises out
+  handoff → the film's card becomes real paper (same place, same colour) as the film softens behind it
+  center  → the folded paper lifts to the middle of the screen
+  unfold1 → it unfolds once (top to bottom)…
   unfold2 → …and again (left to right), flat
   story   → our pencil-drawn proposal plays on the paper, then turns into the real photo
   final   → the card settles and the invitation details appear under the photo
 */
-type Stage = 'sealed' | 'opening' | 'out' | 'center' | 'unfold1' | 'unfold2' | 'story' | 'final'
-const ORDER: Stage[] = ['sealed', 'opening', 'out', 'center', 'unfold1', 'unfold2', 'story', 'final']
+type Stage = 'sealed' | 'opening' | 'handoff' | 'center' | 'unfold1' | 'unfold2' | 'story' | 'final'
+const ORDER: Stage[] = ['sealed', 'opening', 'handoff', 'center', 'unfold1', 'unfold2', 'story', 'final']
+const BASE = import.meta.env.BASE_URL
 
-/** demo = a generic invite with no guest data, used to record the email preview (stops once the card is out). */
+/** demo = a generic invite with no guest data, used to record the email preview (stops once the film's card is out). */
 export default function InviteCard({ demo }: { demo?: 'A' | 'C' } = {}) {
   const { token: urlToken } = useParams()
   const token = demo ? undefined : urlToken
@@ -32,8 +33,25 @@ export default function InviteCard({ demo }: { demo?: 'A' | 'C' } = {}) {
   const [replay, setReplay] = useState(0)
   const [still, setStill] = useState(false)
   const [muted, setMuted] = useState(sound.muted)
+  const [lift, setLift] = useState<string | undefined>()
   const timers = useRef<number[]>([])
+  const film = useRef<HTMLVideoElement>(null)
+  const filmCard = useRef<HTMLDivElement>(null)
+  const sheet = useRef<HTMLDivElement>(null)
+  const handedOff = useRef(false)
+  const fit = useRef({ dx: 0, dy: 0, sx: 1, sy: 1, checked: true })
+  // once the paper is placed over the film's card, check it landed exactly there and nudge it if not (before it is painted)
+  useLayoutEffect(() => {
+    const f = fit.current
+    if (!lift || f.checked) return
+    f.checked = true
+    const c = filmCard.current?.getBoundingClientRect(), s = sheet.current?.querySelector('.hl .qt')?.getBoundingClientRect()
+    if (!c || !s) return
+    const ex = c.left + c.width / 2 - (s.left + s.width / 2), ey = c.top + c.height / 2 - (s.top + s.height / 2)
+    if (Math.abs(ex) > .5 || Math.abs(ey) > .5) { f.dx += ex; f.dy += ey; setLift(liftTransform(f)) }
+  }, [lift])
   const at = (n: Stage) => ORDER.indexOf(stage) >= ORDER.indexOf(n)
+  const q = (ms: number, fn: () => void) => timers.current.push(window.setTimeout(fn, ms))
 
   useEffect(() => {
     if (!demo && token && state === 'ok') supabase.rpc('guest_mark_opened', { p_token: token })
@@ -45,20 +63,41 @@ export default function InviteCard({ demo }: { demo?: 'A' | 'C' } = {}) {
     if (stage !== 'sealed') return
     sound.unlock()
     if (reduce) { setStill(true); setStage('final'); return }
-    const q = (ms: number, fn: () => void) => timers.current.push(window.setTimeout(fn, ms))
     setStage('opening'); sound.pop()
-    q(250, () => sound.flap())
-    q(1300, () => { setStage('out'); sound.slide() })
+    const v = film.current
+    q(140, () => {
+      if (!v) return handoff()
+      v.play().catch(() => handoff())
+    })
+    q(330, () => sound.flap())
+    q(620, () => sound.slide())
+    q(2600, handoff)                       // in case the film never reports that it ended
+  }
+
+  // the film's card is replaced by real paper, exactly where it is, then the paper lifts to the middle
+  function handoff() {
+    if (handedOff.current) return
+    handedOff.current = true
     if (demo) return
-    q(2300, () => setStage('center'))
-    q(3250, () => { setStage('unfold1'); sound.unfold() })
-    q(4100, () => { setStage('unfold2'); sound.unfold() })
-    q(5000, () => setStage('story'))
+    const c = filmCard.current?.getBoundingClientRect(), s = sheet.current?.querySelector('.hl .qt')?.getBoundingClientRect()
+    if (c && s && c.width && s.width) {
+      const quarter = s.width                                             // the folded paper shows one quarter of the sheet
+      const qx = s.left + s.width / 2, qy = s.top + s.height / 2          // its centre while it rests in the middle
+      const dx = c.left + c.width / 2 - qx, dy = c.top + c.height / 2 - qy
+      fit.current = { dx, dy, sx: c.width / quarter, sy: c.height / quarter, checked: false }
+      setLift(liftTransform(fit.current))
+    }
+    setStage('handoff')
+    q(450, () => { setLift(undefined); setStage('center') })
+    q(1400, () => { setStage('unfold1'); sound.unfold() })
+    q(2250, () => { setStage('unfold2'); sound.unfold() })
+    q(3150, () => setStage('story'))
   }
 
   function skip() {
     timers.current.forEach(clearTimeout); timers.current = []
-    setStill(true); setStage('final')
+    handedOff.current = true
+    setLift(undefined); setStill(true); setStage('final')
   }
 
   if (state === 'loading') return <div className="center-msg"><p>Opening your invitation…</p></div>
@@ -72,26 +111,28 @@ export default function InviteCard({ demo }: { demo?: 'A' | 'C' } = {}) {
 
   return (
     <main className={`inv st-${stage}`} aria-label={`Invitation to the wedding of ${couple}`}>
+      {/* our film: a gold envelope over a clip of us; it plays when the seal is opened */}
+      <div className="reel-bg" aria-hidden="true" style={{ backgroundImage: `url(${BASE}invite/reel-still.jpg)` }} />
+      <div className="reel">
+        <img className="reel-still" src={`${BASE}invite/reel-still.jpg`} alt="" aria-hidden="true" />
+        <video ref={film} className="reel-film" src={`${BASE}invite/reel.mp4`} poster={`${BASE}invite/reel-poster.jpg`}
+          muted playsInline preload="auto" aria-hidden="true" onEnded={handoff} />
+        <div className="reel-card" ref={filmCard} aria-hidden="true" />
+        <p className="inv-hi" aria-hidden={stage !== 'sealed'}>{names ? `dear ${names},` : 'for you'}</p>
+        <button type="button" className="env-seal" onClick={open} aria-label="Open your invitation" disabled={stage !== 'sealed'}><Seal /></button>
+        <div className="inv-prompt">
+          <p>{data.unlocked ? 'your invitation' : 'you’ve got an invitation…'}</p>
+          <button type="button" className="btn btn-light" onClick={open} disabled={stage !== 'sealed'}>Click to open</button>
+        </div>
+      </div>
+
       {stage !== 'sealed' && stage !== 'final' && !demo && <button type="button" className="inv-skip" onClick={skip}>Skip ›</button>}
       {!demo && <button type="button" className="inv-sound" onClick={() => { const m = !muted; sound.setMuted(m); setMuted(m); if (!m) sound.unlock() }}
         aria-label={muted ? 'Turn sound on' : 'Turn sound off'} aria-pressed={!muted}>{muted ? <SoundOff /> : <SoundOn />}</button>}
 
       <div className="inv-center">
-        <p className="inv-hi" aria-hidden={at('center')}>{names ? `dear ${names},` : 'for you'}</p>
-
-        {/* the envelope (back, then the folded card, then the front pocket and flap on top) */}
-        {!at('unfold2') && <>
-          <div className="env-part env-back" aria-hidden="true"><EnvelopeBack /></div>
-          <div className="env-part env-front" aria-hidden="true"><EnvelopeFront /></div>
-          <div className="env-part env-flap" aria-hidden="true">
-            <div className="flap-face"><svg viewBox="0 0 400 170" preserveAspectRatio="none"><path d="M0 0H400L214 162Q200 172 186 162Z" fill="url(#env-paper)" stroke="rgba(90,70,40,.18)" /></svg></div>
-            <div className="flap-face flap-in"><svg viewBox="0 0 400 170" preserveAspectRatio="none"><path d="M0 0H400L214 162Q200 172 186 162Z" fill="url(#env-lining)" stroke="rgba(90,70,40,.18)" /></svg></div>
-          </div>
-          <button type="button" className="env-part env-seal" onClick={open} aria-label="Open your invitation" disabled={stage !== 'sealed'}><Seal /></button>
-        </>}
-
-        {/* the folded card: four quarters that unfold like real paper */}
-        {!at('story') && <div className="sheet" aria-hidden="true">
+        {/* the folded paper: four quarters that unfold like real paper */}
+        {!at('story') && <div className="sheet" ref={sheet} aria-hidden="true" style={lift ? { transform: lift, transition: 'none' } : undefined}>
           <div className="half hl"><div className="q qt" /><div className="q qb" /></div>
           <div className="half hr"><div className="q qt" /><div className="q qb" /></div>
         </div>}
@@ -116,14 +157,13 @@ export default function InviteCard({ demo }: { demo?: 'A' | 'C' } = {}) {
             <p className="love">with love, {couple}</p>
           </div></div>
         </article>}
-
-        <div className="inv-prompt">
-          <p>{data.unlocked ? 'your invitation' : 'you’ve got an invitation…'}</p>
-          <button type="button" className="btn btn-light" onClick={open} disabled={stage !== 'sealed'}>Open</button>
-        </div>
       </div>
     </main>
   )
+}
+
+function liftTransform(f: { dx: number; dy: number; sx: number; sy: number }) {
+  return `translate(calc(var(--cw) * .25 + ${f.dx.toFixed(1)}px), calc(var(--cw) * .25 + ${f.dy.toFixed(1)}px)) scale(${f.sx.toFixed(4)}, ${f.sy.toFixed(4)})`
 }
 
 function EventList({ events, city, unlocked, party }: { events: GuestEvent[]; city?: string; unlocked: boolean; party: boolean }) {
@@ -143,30 +183,6 @@ function EventList({ events, city, unlocked, party }: { events: GuestEvent[]; ci
 }
 
 // ---------------------------------------------------------------- envelope drawings
-function EnvelopeBack() {
-  return (
-    <svg viewBox="0 0 400 272" preserveAspectRatio="none">
-      <defs>
-        <linearGradient id="env-paper" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#f6efdf" /><stop offset="1" stopColor="#eee4cf" /></linearGradient>
-        <linearGradient id="env-inside" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#e3d8c0" /><stop offset="1" stopColor="#ebe2cd" /></linearGradient>
-        <linearGradient id="env-lining" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fdfbf6" /><stop offset="1" stopColor="#f4efe4" /></linearGradient>
-      </defs>
-      <rect width="400" height="272" rx="6" fill="url(#env-inside)" />
-      <rect width="400" height="40" fill="rgba(60,45,20,.10)" />
-    </svg>
-  )
-}
-
-function EnvelopeFront() {
-  return (
-    <svg viewBox="0 0 400 272" preserveAspectRatio="none">
-      <path d="M0 6Q0 0 6 0L194 159Q200 164 206 159L394 0Q400 0 400 6V266Q400 272 394 272H6Q0 272 0 266Z" fill="url(#env-paper)" />
-      <path d="M0 272L178 172Q200 158 222 172L400 272" fill="none" stroke="rgba(90,70,40,.16)" strokeWidth="1.4" />
-      <path d="M2 4L190 156M398 4L210 156" stroke="rgba(90,70,40,.12)" strokeWidth="1.2" />
-    </svg>
-  )
-}
-
 function Seal() {
   return (
     <svg viewBox="0 0 100 100" aria-hidden="true">
