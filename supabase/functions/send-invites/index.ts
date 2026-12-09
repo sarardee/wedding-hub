@@ -54,6 +54,17 @@ Deno.serve(async req => {
     const cronOk = async () => (await admin.rpc('cron_secret_ok', { p_secret: req.headers.get('x-cron-secret') ?? '' })).data === true
     const hostOk = async () => (await asUser.rpc('host_can', { p_section: 'guests', p_write: true })).data === true
 
+    if (body.dns_check) {
+      // Diagnostic (job secret only): what the world sees for the email-sending DNS records.
+      if (!(await cronOk())) return json({ error: 'Not allowed.' }, 403)
+      const d = 'michaelandsara.life'
+      const out: Record<string, unknown> = {}
+      for (const [n, t] of [[`resend._domainkey.${d}`, 'TXT'], [`send.${d}`, 'TXT'], [`send.${d}`, 'MX'], [`send.${d}`, 'CNAME'], [`rsend.${d}`, 'CNAME'], [`rsend.${d}`, 'TXT'], [`_dmarc.${d}`, 'TXT'], [d, 'TXT'], [d, 'MX'], [d, 'NS']] as const) {
+        try { out[`${n} ${t}`] = await Deno.resolveDns(n, t as 'TXT') } catch (e) { out[`${n} ${t}`] = String(e instanceof Error ? e.name : e) }
+      }
+      return json(out)
+    }
+
     if (body.rsvp_alert || body.rsvp_digest || body.rsvp_alert_test) {
       if (body.rsvp_alert_test ? !(await hostOk()) : !(await cronOk())) return json({ error: 'Not allowed.' }, 403)
       const cfg = await setting(admin, ['rsvp_alerts', 'rsvp_alert_emails', 'email_from', 'site_url', 'couple'])
