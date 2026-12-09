@@ -1,7 +1,6 @@
 import { FormEvent, useEffect, useMemo, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { errText, supabase } from '../lib/supabase'
-import { Flower, Glasses, Sparkle } from './Doodles'
 import { NotFound } from './InviteCard'
 import { GuestEvent, Portal as P, Reply, greetingNames, prettyDate, useGuest } from './useGuest'
 
@@ -31,9 +30,6 @@ export default function Portal() {
   return (
     <>
       <header className="hero">
-        <Sparkle on style={{ left: '6%', top: 26, width: 50 }} />
-        <Glasses on delay={0.3} style={{ right: '4%', top: 22, width: 58 }} />
-        <Flower on delay={0.5} style={{ left: '5%', bottom: 28, width: 54 }} />
         <p className="hi">dear {greetingNames(data).toLowerCase()},</p>
         <h1>{s.couple || 'Sara & Michael'}</h1>
         <p className="gm">{party ? 'just got married! let’s party' : 'are getting married!'}</p>
@@ -206,6 +202,9 @@ type Mode = 'all' | 'none' | 'custom'
 const hasMaybe = (d: P) => d.guests.some(g => Object.values(g.responses).includes('maybe'))
 const evName = (n: string) => { const t = n.replace(/^The /, ''); return t[0].toUpperCase() + t.slice(1) }
 
+const CloseX = ({ label, onClick }: { label: string; onClick: () => void }) =>
+  <button type="button" className="rv-x" aria-label={label} title="Close" onClick={onClick}>×</button>
+
 /** The RSVP: one tap for the usual answers, or per event and per person (yes, maybe or no) when it's mixed. */
 function RsvpForm({ token, data, onDone }: { token: string; data: P; onDone: (d: P) => void }) {
   const evs = data.events
@@ -304,24 +303,32 @@ function RsvpForm({ token, data, onDone }: { token: string; data: P; onDone: (d:
               <div className="chips">{coming.filter(g => !(diet[g.id] || a[g.id].dietary)).map(g => (
                 <button type="button" key={g.id} onClick={() => setDiet(d => ({ ...d, [g.id]: true }))}>+ {a[g.id].name || g.name || 'Plus-one'}</button>
               ))}</div>
-              {coming.filter(g => diet[g.id] || a[g.id].dietary).map(g => (
-                <input key={g.id} className="rv-diet" value={a[g.id].dietary} onChange={e => set(g.id, { dietary: e.target.value })}
-                  placeholder={`${a[g.id].name || g.name || 'Plus-one'}: e.g. vegetarian, no nuts`} aria-label={`Allergies or dietary needs for ${a[g.id].name || g.name || 'your plus-one'}`} autoComplete="off" autoFocus={diet[g.id] && !a[g.id].dietary} />
-              ))}
+              {coming.filter(g => diet[g.id] || a[g.id].dietary).map(g => {
+                const who = a[g.id].name || g.name || 'your plus-one'
+                return (
+                  <div className="rv-box" key={g.id}>
+                    <span className="rv-who" aria-hidden="true">{a[g.id].name || g.name || 'Plus-one'}</span>
+                    <input className="rv-diet" value={a[g.id].dietary} onChange={e => set(g.id, { dietary: e.target.value })}
+                      placeholder={`${a[g.id].name || g.name || 'Plus-one'}: e.g. vegetarian, no nuts`} aria-label={`Allergies or dietary needs for ${who}`} autoComplete="off" autoFocus={diet[g.id] && !a[g.id].dietary} />
+                    <CloseX label={`Remove allergies or dietary needs for ${who}`} onClick={() => { set(g.id, { dietary: '' }); setDiet(d => ({ ...d, [g.id]: false })) }} />
+                  </div>
+                )
+              })}
             </>}
       </div>}
 
       {mode && <div className="rv-more">
         {!extras
           ? <button type="button" className="linkbtn" onClick={() => setExtras(true)}>+ {evs.some(e => e.key === 'party') ? 'Add a song request or a note for us' : 'Add a note for us'}</button>
-          : <>
+          : <div className="rv-box rv-extras">
+              <CloseX label="Close the song request and note" onClick={() => { setExtras(false); setSong(''); setMsg('') }} />
               {evs.some(e => e.key === 'party') && <>
                 <label htmlFor="sg">A song that gets you on the dance floor <small>(optional)</small></label>
-                <input id="sg" value={song} onChange={e => setSong(e.target.value)} autoComplete="off" />
+                <input id="sg" value={song} onChange={e => setSong(e.target.value)} autoComplete="off" autoFocus />
               </>}
               <label htmlFor="msg">A note for us <small>(optional)</small></label>
-              <textarea id="msg" value={msg} onChange={e => setMsg(e.target.value)} />
-            </>}
+              <textarea id="msg" value={msg} onChange={e => setMsg(e.target.value)} autoFocus={!evs.some(e => e.key === 'party')} />
+            </div>}
       </div>}
 
       {err && <div className="err" role="alert">{err}</div>}

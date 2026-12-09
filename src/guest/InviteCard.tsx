@@ -166,7 +166,7 @@ function Film({ film, filmCard, onEnded, children }: { film?: React.Ref<HTMLVide
 }
 
 function EventList({ events, city, unlocked, party }: { events: GuestEvent[]; city?: string; unlocked: boolean; party: boolean }) {
-  if (!events.length) return <p className="where">{party ? '8:00 pm until late' : ''}{city ? ` · ${city}` : ''}</p>
+  if (!events.length) return <p className="where">{party ? '8:30 pm until late' : ''}{city ? ` · ${city}` : ''}</p>
   const label = (n: string) => { const t = n.replace(/^The /, ''); return t[0].toUpperCase() + t.slice(1) }
   return (
     <ul className="inv-events">

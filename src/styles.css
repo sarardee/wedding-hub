@@ -49,16 +49,16 @@ a:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible,t
 @media (prefers-reduced-motion:reduce){.draw path,.draw circle,.draw line,.draw polyline{stroke-dashoffset:0!important;animation:none!important}.reveal{transition:none}.confetti{display:none}}
 
 /* ---------------- guest portal ---------------- */
-.hero{background-color:var(--g);background-image:var(--grain);color:var(--c);text-align:center;padding:52px 22px 58px;position:relative;overflow:hidden}
-.hero .hi{font:400 17px 'Courier Prime',monospace;color:#cfd3c2;margin:0 0 16px}
+.hero{background-color:var(--g);background-image:var(--grain);color:var(--c);text-align:center;padding:64px 24px 64px;position:relative;overflow:hidden}
+.hero .hi{font:400 17px 'Courier Prime',monospace;color:#cfd3c2;margin:0 0 26px}
 .hero h1{font:400 clamp(52px,14vw,92px)/.95 'Instrument Serif',serif;letter-spacing:0;margin:0}
-.hero .gm{font:400 clamp(28px,8vw,44px)/1 'Instrument Serif',serif;letter-spacing:0;margin:10px 0 0}
-.hero .dt{font:400 clamp(60px,17vw,104px)/1 'Instrument Serif',serif;letter-spacing:0;margin:22px 0 4px}
-.hero .when{font:400 18px/1.6 'Courier Prime',monospace;margin:0}
-.hero .cta{margin-top:26px}
-.hero .by{display:block;margin-top:12px;font:400 16px 'Courier Prime',monospace;color:#dfe2d2}
-.cd{display:flex;justify-content:center;gap:22px;margin-top:26px;font-family:'Courier Prime',monospace}
-.cd div{text-align:center}.cd b{display:flex;justify-content:center;font:700 28px/1 'Courier Prime',monospace}.cd small{font-size:14px;color:#cfd3c2}
+.hero .gm{font:400 clamp(28px,8vw,44px)/1.1 'Instrument Serif',serif;letter-spacing:0;margin:16px 0 0}
+.hero .dt{font:400 clamp(60px,17vw,104px)/1 'Instrument Serif',serif;letter-spacing:0;margin:40px 0 14px}
+.hero .when{font:400 17px/1.85 'Courier Prime',monospace;margin:0}
+.hero .cta{margin-top:40px}
+.hero .by{display:block;margin-top:14px;font:400 16px 'Courier Prime',monospace;color:#dfe2d2}
+.cd{display:flex;justify-content:center;gap:22px;margin-top:48px;padding-top:30px;border-top:1px solid rgba(248,247,229,.14);font-family:'Courier Prime',monospace}
+.cd div{text-align:center}.cd b{display:flex;justify-content:center;font:700 28px/1 'Courier Prime',monospace}.cd small{display:block;margin-top:8px;font-size:14px;color:#cfd3c2}
 .hero .dood{opacity:.85}
 
 nav.jump{position:sticky;top:0;z-index:10;background:rgba(248,247,229,.96);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
@@ -451,3 +451,19 @@ table.ht tfoot td{font-weight:700;background:#fbfaf3}
 .thanks .rv-note{margin:14px 0 6px}
 .thanks .btn{margin-top:12px}
 @media (max-width:380px){.rv-seg button{min-width:50px;padding:0 8px;font-size:14px}}
+
+/* a box opened by mistake can be closed again */
+.rv-box{position:relative}
+.rv-box .rv-diet{padding-right:44px}
+.rv-box>.rv-x{position:absolute;top:8px;right:6px;bottom:auto}
+.rv-box:has(>.rv-diet)>.rv-x{top:50%;margin-top:-10px}
+.rv-extras{padding:14px 14px 16px;border:1px solid rgba(248,247,229,.2);border-radius:14px;background:rgba(248,247,229,.04)}
+.rv-extras>.rv-x{top:6px;right:6px}
+.f .rv-extras label{margin-right:36px}
+.rv-x{width:32px;height:32px;display:grid;place-items:center;border:0;border-radius:50%;background:rgba(12,31,23,.12);color:var(--k);font:400 22px/1 'DM Sans',sans-serif;cursor:pointer;padding:0}
+.rv-extras>.rv-x{background:rgba(248,247,229,.12);color:var(--c)}
+.rv-x:hover{background:rgba(12,31,23,.22)}
+.rv-extras>.rv-x:hover{background:rgba(248,247,229,.24)}
+.rv-who{display:block;margin:12px 0 4px;font:500 14px 'DM Sans',sans-serif;color:#cfd3c2}
+.rv-box:has(>.rv-diet)>.rv-x{top:auto;bottom:10px;margin:0}
+.f .rv-box .rv-diet{margin-top:0}
