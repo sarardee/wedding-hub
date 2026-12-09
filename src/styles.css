@@ -623,3 +623,15 @@ section.upd{padding:28px 0 0}
 .rc-mail{margin:4px 0 0;padding-top:10px;border-top:1px solid var(--line);font:400 13.5px/1.5 'DM Sans',sans-serif;color:var(--m);overflow-wrap:anywhere}
 .rc-mail b{color:var(--k);font-weight:600}
 .rc-link{border:0;background:none;padding:0;color:var(--g);font:600 13.5px 'DM Sans',sans-serif;text-decoration:underline;cursor:pointer}
+
+/* e-Transfer card: the email with a copy button beside it */
+.et-card { display: flex; align-items: center; gap: 14px; }
+.et-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.et-email { overflow-wrap: anywhere; }
+.et-done { font: 600 12.5px var(--sans, 'DM Sans', sans-serif); color: #2f6b47; min-height: 1em; }
+.et-done:empty { display: none; }
+.copy-btn { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 42px; height: 42px; padding: 0;
+  border: 1px solid rgba(12,31,23,.22); border-radius: 999px; background: transparent; color: #0c1f17; cursor: pointer; transition: background .15s, color .15s; }
+.copy-btn:hover { background: rgba(12,31,23,.06); }
+.copy-btn:focus-visible { outline: 2px solid #0c1f17; outline-offset: 2px; }
+.copy-btn.done { background: #0c1f17; color: #f8f7e5; border-color: #0c1f17; }

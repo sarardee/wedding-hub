@@ -115,7 +115,7 @@ export default function Portal() {
         {showGifts && <section className="s" id="gifts"><div className="wrap">
           <h2 className="h">Gifts</h2>
           {gifts.map(g => <div className="card" key={g.id}><p style={{ margin: 0, whiteSpace: 'pre-line' }}>{g.body}</p></div>)}
-          {etransfer && <div className="card"><p style={{ margin: 0 }}><b>Interac e-Transfer:</b> <span className="type" style={{ wordBreak: 'break-all' }}>{etransfer}</span></p></div>}
+          {etransfer && <div className="card et-card"><CopyBtn text={etransfer} what="e-Transfer email" label="Interac e-Transfer" /></div>}
         </div></section>}
 
         {showPhotos && <Photos token={token} />}
@@ -224,6 +224,33 @@ const evName = (n: string) => { const t = n.replace(/^The /, ''); return t[0].to
 
 const CloseX = ({ label, onClick }: { label: string; onClick: () => void }) =>
   <button type="button" className="rv-x" aria-label={label} title="Close" onClick={onClick}>×</button>
+
+/** The e-Transfer email with a copy button beside it; "Copied" shows under it for a moment after a tap. */
+function CopyBtn({ text, what, label }: { text: string; what: string; label: string }) {
+  const [done, setDone] = useState(false)
+  async function copy() {
+    try { await navigator.clipboard.writeText(text) }
+    catch {   // older browsers, or no clipboard permission
+      const t = document.createElement('textarea'); t.value = text; t.setAttribute('readonly', ''); t.style.position = 'fixed'; t.style.opacity = '0'
+      document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove()
+    }
+    setDone(true); setTimeout(() => setDone(false), 2000)
+  }
+  return (
+    <>
+      <div className="et-text">
+        <b>{label}</b>
+        <span className="type et-email">{text}</span>
+        <span className="et-done" aria-live="polite">{done ? '✓ Copied' : ''}</span>
+      </div>
+      <button type="button" className={`copy-btn${done ? ' done' : ''}`} onClick={copy} aria-label={`Copy the ${what}`} title={`Copy ${what}`}>
+        {done
+          ? <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+          : <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="8.5" y="8.5" width="11" height="11" rx="2.5" fill="none" stroke="currentColor" strokeWidth="1.8" /><path d="M15.5 5.5v-.5a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7.5a2 2 0 0 0 2 2h.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>}
+      </button>
+    </>
+  )
+}
 
 /** The RSVP: one tap for the usual answers, or per event and per person (yes, maybe or no) when it's mixed. */
 function RsvpForm({ token, data, onDone, onCancel }: { token: string; data: P; onDone: (d: P) => void; onCancel?: () => void }) {
