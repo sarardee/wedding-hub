@@ -175,6 +175,7 @@ function EventList({ events, city, unlocked, party }: { events: GuestEvent[]; ci
           <b>{label(e.name)}</b><span className="tm">{e.time_label}</span>
           <span className="vn">{e.venue_name}</span>
           {e.address && <span className="ad">{e.address.split('\n')[0]}</span>}
+          {e.key === 'ceremony' && /refreshments/i.test(e.description ?? '') && <span className="nt">light refreshments to follow, until about 3 pm</span>}
         </li>
       ))}
     </ul>

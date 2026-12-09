@@ -3,7 +3,7 @@ import { EVENT_LABEL, GROUP_LABEL, errText, siteUrl, supabase } from '../lib/sup
 import { Pill, fmtDate } from './Crud'
 import { useHost } from './HostApp'
 
-export type Resp = { guest_id: string; event_key: string; attending: boolean }
+export type Resp = { guest_id: string; event_key: string; attending: boolean | null }   // null = maybe
 export type Person = { id: string; household_id: string; name: string | null; is_plus_one: boolean; relationship: string | null; attend_likelihood: number | null; dietary: string | null; notes: string | null; sort: number; rsvp_responses: Resp[] }
 export type Household = {
   id: string; display_name: string; token: string; group_code: 'A' | 'B' | 'C'; invited_events: string[]; email: string | null; phone: string | null
@@ -26,13 +26,13 @@ export async function loadHouseholds() {
 
 export function eventCounts(hs: Household[]) {
   return EVENTS.map(ev => {
-    let invited = 0, yes = 0, no = 0
+    let invited = 0, yes = 0, no = 0, maybe = 0
     for (const h of hs) if (h.invited_events.includes(ev)) for (const g of h.guests) {
       invited++
       const r = g.rsvp_responses.find(r => r.event_key === ev)
-      if (r?.attending) yes++; else if (r) no++
+      if (r?.attending === true) yes++; else if (r?.attending === false) no++; else if (r) maybe++
     }
-    return { ev, invited, yes, no, pending: invited - yes - no }
+    return { ev, invited, yes, no, maybe, pending: invited - yes - no - maybe }
   })
 }
 
@@ -63,7 +63,7 @@ export default function Guests() {
   function exportCsv() {
     const rows = [['Invite', 'Group', 'Email', 'Phone', 'Status', 'Guest', 'Plus-one', ...EVENTS.map(e => EVENT_LABEL[e]), 'Dietary', 'Link']]
     for (const h of hs) for (const g of h.guests) rows.push([h.display_name, h.group_code, h.email ?? '', h.phone ?? '', h.invite_status, g.name ?? '(plus-one)', g.is_plus_one ? 'yes' : '',
-      ...EVENTS.map(e => !h.invited_events.includes(e) ? '—' : (r => r ? (r.attending ? 'yes' : 'no') : 'pending')(g.rsvp_responses.find(r => r.event_key === e))),
+      ...EVENTS.map(e => !h.invited_events.includes(e) ? '—' : (r => r ? (r.attending === null ? 'maybe' : r.attending ? 'yes' : 'no') : 'pending')(g.rsvp_responses.find(r => r.event_key === e))),
       g.dietary ?? '', inviteLink(h)])
     const csv = rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n')
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'guest-list.csv'; a.click()
@@ -76,7 +76,7 @@ export default function Guests() {
       <div className="stats">
         {counts.map(c => (
           <div className="stat" key={c.ev}><b>{c.yes} <span className="small muted">/ {c.invited}</span></b>
-            <span>{EVENT_LABEL[c.ev]}: {c.yes} coming · {c.no} not · {c.pending} waiting</span></div>
+            <span>{EVENT_LABEL[c.ev]}: {c.yes} coming · {c.maybe > 0 && <>{c.maybe} maybe · </>}{c.no} not · {c.pending} waiting</span></div>
         ))}
         <div className="stat"><b>{hs.filter(h => h.invite_status !== 'not_sent').length} <span className="small muted">/ {hs.length}</span></b><span>invites sent</span></div>
         <div className="stat"><b>{hs.filter(h => h.rsvp_submitted_at).length}</b><span>invites replied</span></div>
@@ -127,9 +127,9 @@ export default function Guests() {
 
 function respSummary(h: Household, ev: string) {
   const rs = h.guests.map(g => g.rsvp_responses.find(r => r.event_key === ev))
-  const yes = rs.filter(r => r?.attending).length, no = rs.filter(r => r && !r.attending).length
-  if (yes + no === 0) return <span className="muted">waiting</span>
-  return <span>{yes > 0 && <span className="pill green">{yes} yes</span>} {no > 0 && <span className="pill red">{no} no</span>}</span>
+  const yes = rs.filter(r => r?.attending === true).length, no = rs.filter(r => r?.attending === false).length, maybe = rs.filter(r => r && r.attending === null).length
+  if (yes + no + maybe === 0) return <span className="muted">waiting</span>
+  return <span>{yes > 0 && <span className="pill green">{yes} yes</span>} {maybe > 0 && <span className="pill yellow">{maybe} maybe</span>} {no > 0 && <span className="pill red">{no} no</span>}</span>
 }
 
 function HouseholdEditor({ h, all, write, onClose, onChanged }: { h: Household | null; all: Household[]; write: boolean; onClose: () => void; onChanged: () => void }) {
@@ -145,7 +145,7 @@ function HouseholdEditor({ h, all, write, onClose, onChanged }: { h: Household |
   function setResp(i: number, ev: string, v: string) {
     const p = people[i]
     const others = (p.rsvp_responses ?? []).filter(r => r.event_key !== ev)
-    setP(i, { rsvp_responses: v === '' ? others : [...others, { guest_id: p.id!, event_key: ev, attending: v === 'yes' }] })
+    setP(i, { rsvp_responses: v === '' ? others : [...others, { guest_id: p.id!, event_key: ev, attending: v === 'yes' ? true : v === 'maybe' ? null : false }] })
   }
 
   async function save() {
@@ -232,8 +232,8 @@ function HouseholdEditor({ h, all, write, onClose, onChanged }: { h: Household |
               {f.invited_events.map((ev: string) => {
                 const r = p.rsvp_responses?.find(r => r.event_key === ev)
                 return <label key={ev} className="field" style={{ margin: 0 }}><span>{EVENT_LABEL[ev]}</span>
-                  <select className="hsel" disabled={!write} value={r ? (r.attending ? 'yes' : 'no') : ''} onChange={e => setResp(i, ev, e.target.value)}>
-                    <option value="">waiting</option><option value="yes">coming</option><option value="no">not coming</option></select></label>
+                  <select className="hsel" disabled={!write} value={r ? (r.attending === null ? 'maybe' : r.attending ? 'yes' : 'no') : ''} onChange={e => setResp(i, ev, e.target.value)}>
+                    <option value="">waiting</option><option value="yes">coming</option><option value="maybe">maybe</option><option value="no">not coming</option></select></label>
               })}
             </div>}
             {write && <div className="row small" style={{ marginTop: 6 }}>

@@ -41,7 +41,7 @@ export default function Overview() {
         {can('guests') && <>
           <div className="stat"><b>{hs.filter(h => h.invite_status !== 'not_sent').length}/{hs.length}</b><span>invites sent</span></div>
           <div className="stat"><b>{replied.length}/{hs.length}</b><span>invites replied</span></div>
-          {counts.map(c => <div className="stat" key={c.ev}><b>{c.yes}</b><span>coming to {EVENT_LABEL[c.ev].toLowerCase()} ({c.pending} waiting)</span></div>)}
+          {counts.map(c => <div className="stat" key={c.ev}><b>{c.yes}</b><span>coming to {EVENT_LABEL[c.ev].toLowerCase()} ({c.maybe > 0 ? `${c.maybe} maybe, ` : ''}{c.pending} waiting)</span></div>)}
         </>}
         {can('tasks') && <div className="stat"><b>{tasks.filter(t => t.due_date && t.due_date < today).length}</b><span>overdue to-dos</span></div>}
         {can('questions') && <div className="stat"><b>{qs.length}</b><span>open questions</span></div>}
@@ -61,7 +61,7 @@ export default function Overview() {
         {can('guests') && <div className="panel"><h2>Latest replies <Link className="small" to="/host/guests">guest list →</Link></h2>
           {replied.length === 0 ? <p className="muted">No replies yet.</p> : replied.slice(0, 8).map(h => (
             <div key={h.id} style={{ padding: '4px 0', borderTop: '1px solid #eee' }}><b>{h.display_name}</b> <span className="small muted">{fmtDate(h.rsvp_submitted_at)}</span><br />
-              <span className="small">{h.guests.map(g => `${g.name ?? '+1'}: ${h.invited_events.map(e => g.rsvp_responses.find(r => r.event_key === e)?.attending ? '✓' : '✗').join('')}`).join(' · ')}</span></div>))}
+              <span className="small">{h.guests.map(g => `${g.name ?? '+1'}: ${h.invited_events.map(e => (r => r?.attending === true ? '✓' : r?.attending === null ? '?' : '✗')(g.rsvp_responses.find(r => r.event_key === e))).join('')}`).join(' · ')}</span></div>))}
         </div>}
         {can('guests') && <div className="panel"><h2>Allergies & dietary needs</h2>
           {diets.length === 0 ? <p className="muted">None yet.</p> : diets.map((d, i) => <div key={i} className="small" style={{ padding: '3px 0' }}><b>{d.who}</b>: {d.d}</div>)}

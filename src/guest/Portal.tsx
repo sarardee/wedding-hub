@@ -3,7 +3,7 @@ import { useParams } from 'react-router-dom'
 import { errText, supabase } from '../lib/supabase'
 import { Flower, Glasses, Sparkle } from './Doodles'
 import { NotFound } from './InviteCard'
-import { GuestEvent, Portal as P, greetingNames, prettyDate, useGuest } from './useGuest'
+import { GuestEvent, Portal as P, Reply, greetingNames, prettyDate, useGuest } from './useGuest'
 
 const photo = `${import.meta.env.BASE_URL}photos/`
 
@@ -40,7 +40,9 @@ export default function Portal() {
         <p className="dt">04.10.27</p>
         <p className="when">{prettyDate(s.wedding_date)}<br />{s.city}</p>
         <div className="cta">
-          {unlocked
+          {unlocked && hasMaybe(data)
+            ? <><a className="btn btn-light" href="#rsvp">Confirm your maybe</a><span className="by">please change it to a yes or no by {prettyDate(s.rsvp_deadline).replace(/^\w+, /, '')}</span></>
+            : unlocked
             ? <><a className="btn btn-light" href="#rsvp">You’re all set ✓</a><span className="by">see your reply or change it below</span></>
             : <><a className="btn btn-light" href="#rsvp">Reply to our invitation</a><span className="by">please reply by {prettyDate(s.rsvp_deadline).replace(/^\w+, /, '')}</span></>}
         </div>
@@ -199,27 +201,48 @@ function Digit({ d }: { d: string }) {
   )
 }
 
-type Answers = Record<string, { responses: Record<string, boolean | undefined>; dietary: string; name: string }>
+type Answers = Record<string, { responses: Record<string, Reply | undefined>; dietary: string; name: string }>
+type Mode = 'all' | 'none' | 'custom'
+const hasMaybe = (d: P) => d.guests.some(g => Object.values(g.responses).includes('maybe'))
+const evName = (n: string) => { const t = n.replace(/^The /, ''); return t[0].toUpperCase() + t.slice(1) }
 
+/** The RSVP: one tap for the usual answers, or per event and per person (yes, maybe or no) when it's mixed. */
 function RsvpForm({ token, data, onDone }: { token: string; data: P; onDone: (d: P) => void }) {
   const evs = data.events
-  const [a, setA] = useState<Answers>(() => Object.fromEntries(data.guests.map(g => [g.id, { responses: { ...g.responses }, dietary: g.dietary ?? '', name: g.name ?? '' }])))
+  const guests = data.guests
+  const solo = guests.length === 1
+  const late = !!data.deadline_passed
+  const by = prettyDate(data.settings.rsvp_deadline).replace(/^\w+, /, '')
+  const [a, setA] = useState<Answers>(() => Object.fromEntries(guests.map(g => [g.id, { responses: { ...g.responses }, dietary: g.dietary ?? '', name: g.name ?? '' }])))
+  const [mode, setMode] = useState<Mode | null>(() => {
+    const all = guests.flatMap(g => evs.map(e => g.responses[e.key]))
+    if (all.some(v => v === undefined)) return all.some(v => v !== undefined) ? 'custom' : null
+    return all.every(v => v === true) ? 'all' : all.every(v => v === false) ? 'none' : 'custom'
+  })
   const [diet, setDiet] = useState<Record<string, boolean>>({})
+  const [extras, setExtras] = useState(false)
   const [song, setSong] = useState('')
   const [msg, setMsg] = useState('')
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
-  const guests = data.guests.filter(g => a[g.id])
 
+  const fill = (v: Reply) => setA(p => Object.fromEntries(Object.entries(p).map(([id, x]) => [id, { ...x, responses: Object.fromEntries(evs.map(e => [e.key, v])) }])))
+  function choose(m: Mode) {
+    setMode(m); setErr('')
+    if (m === 'all') fill(true)
+    else if (m === 'none') fill(false)
+  }
+  const answer = (id: string, ev: string, v: Reply) => setA(p => ({ ...p, [id]: { ...p[id], responses: { ...p[id].responses, [ev]: v } } }))
   const set = (id: string, patch: Partial<Answers[string]>) => setA(p => ({ ...p, [id]: { ...p[id], ...patch } }))
-  const answer = (id: string, ev: string, v: boolean) => setA(p => ({ ...p, [id]: { ...p[id], responses: { ...p[id].responses, [ev]: v } } }))
-  const everyone = (v: boolean) => setA(p => Object.fromEntries(Object.entries(p).map(([id, x]) => [id, { ...x, responses: Object.fromEntries(evs.map(e => [e.key, v])) }])))
-  const short = (n: string) => { const t = n.replace(/^The /, ''); return t[0].toUpperCase() + t.slice(1) }
+  const coming = guests.filter(g => evs.some(e => { const v = a[g.id].responses[e.key]; return v === true || v === 'maybe' }))
+  const maybes = evs.filter(e => guests.some(g => a[g.id].responses[e.key] === 'maybe'))
+  const unnamedPlusOne = guests.find(g => g.is_plus_one && !g.name && coming.includes(g))
 
   async function submit(e: FormEvent) {
     e.preventDefault()
-    const missing = guests.some(g => evs.some(ev => typeof a[g.id].responses[ev.key] !== 'boolean'))
-    if (missing) { setErr('Please answer yes or no for everyone above.'); return }
+    if (!mode) { setErr('Please choose one of the answers above.'); return }
+    if (guests.some(g => evs.some(ev => a[g.id].responses[ev.key] === undefined))) { setErr(solo ? 'Please pick yes, maybe or no for each part of the day.' : 'Please pick yes, maybe or no for everyone, for each part of the day.'); return }
+    if (late && guests.some(g => a[g.id].responses.dinner === 'maybe')) { setErr('The reply-by date has passed, so please choose yes or no for dinner.'); return }
     setBusy(true); setErr('')
     const payload = {
       guests: guests.map(g => ({ id: g.id, name: a[g.id].name, dietary: a[g.id].dietary, responses: a[g.id].responses })),
@@ -231,46 +254,78 @@ function RsvpForm({ token, data, onDone }: { token: string; data: P; onDone: (d:
     onDone(d as P)
   }
 
+  const Choice = ({ m, title, sub }: { m: Mode; title: string; sub?: string }) => (
+    <button type="button" className="rv-choice" aria-pressed={mode === m} onClick={() => choose(m)}>
+      <span className="rv-dot" aria-hidden="true" /><span><b>{title}</b>{sub && <small>{sub}</small>}</span>
+    </button>
+  )
+
   return (
-    <form className="f" onSubmit={submit} noValidate>
-      <p className="evlegend">{evs.map(ev => <span key={ev.key}><b>{short(ev.name)}</b> {ev.time_label}</span>)}</p>
-      {guests.length > 1 && <div className="quick">
-        <span>Quick answer for everyone:</span>
-        <button type="button" onClick={() => everyone(true)}>All yes!</button>
-        <button type="button" onClick={() => everyone(false)}>None of us can make it</button>
-      </div>}
-      <div className="ppl" style={{ ['--n' as string]: evs.length }}>
-        <div className="pp-h" aria-hidden="true">{evs.map(ev => <span key={ev.key}>{short(ev.name)}</span>)}</div>
-        {guests.map(g => (
-          <div className="pp" key={g.id}>
-            <div className="pn">
-              {g.is_plus_one && !g.name
-                ? <input value={a[g.id].name} onChange={e => set(g.id, { name: e.target.value })} placeholder="Your plus-one’s name (optional)" aria-label="Your plus-one’s name (optional)" autoComplete="off" />
-                : <h3>{g.name}</h3>}
-              {!(diet[g.id] || a[g.id].dietary) && <button type="button" className="linkbtn diet-t" onClick={() => setDiet(d => ({ ...d, [g.id]: true }))}>+ dietary needs</button>}
-            </div>
-            <div className="evs">
-              {evs.map(ev => (
-                <div className="ev" key={ev.key}>
-                  <div className="yn sm" role="group" aria-label={`${g.name ?? 'Plus-one'}: ${ev.name}`}>
-                    <button type="button" aria-pressed={a[g.id].responses[ev.key] === true} onClick={() => answer(g.id, ev.key, true)}>Yes</button>
-                    <button type="button" aria-pressed={a[g.id].responses[ev.key] === false} onClick={() => answer(g.id, ev.key, false)}>No</button>
+    <form className="f rv" onSubmit={submit} noValidate>
+      <div className="rv-choices" role="group" aria-label="Your reply">
+        <Choice m="all" title={solo ? 'Yes, I’ll be there!' : 'Yes, we’ll all be there!'} sub={evs.length > 1 ? evs.map(e => evName(e.name).toLowerCase()).join(' · ') : undefined} />
+        <Choice m="custom" title={solo ? (evs.length > 1 ? 'Only some of it, or not sure yet' : 'Not sure yet') : 'It’s a mix, or we’re not sure yet'} sub={solo ? 'choose yes, maybe or no for each part' : 'choose for each person'} />
+        <Choice m="none" title={solo ? 'Sorry, I can’t make it' : 'Sorry, none of us can make it'} />
+      </div>
+
+      {mode === 'custom' && <div className="rv-evs">
+        {evs.map(ev => (
+          <fieldset className="rv-ev" key={ev.key}>
+            <legend><b>{evName(ev.name)}</b><span>{[ev.time_label, ev.venue_name].filter(Boolean).join(' · ')}</span></legend>
+            {guests.map(g => {
+              const v = a[g.id].responses[ev.key]
+              const label = g.name || (g.is_plus_one ? 'Your plus-one' : 'Guest')
+              return (
+                <div className="rv-row" key={g.id}>
+                  {!solo && <span className="rv-n">{label}</span>}
+                  <div className="rv-seg" role="group" aria-label={`${solo ? 'You' : label}: ${ev.name}`}>
+                    <button type="button" aria-pressed={v === true} onClick={() => answer(g.id, ev.key, true)}>Yes</button>
+                    {!(late && ev.key === 'dinner') && <button type="button" className="mb" aria-pressed={v === 'maybe'} onClick={() => answer(g.id, ev.key, 'maybe')}>Maybe</button>}
+                    <button type="button" aria-pressed={v === false} onClick={() => answer(g.id, ev.key, false)}>No</button>
                   </div>
                 </div>
-              ))}
-            </div>
-            {(diet[g.id] || a[g.id].dietary) && <input className="diet" value={a[g.id].dietary} onChange={e => set(g.id, { dietary: e.target.value })} placeholder="Allergies or dietary needs, e.g. no nuts" aria-label={`Food allergies or dietary needs for ${g.name ?? 'plus-one'}`} autoComplete="off" autoFocus={diet[g.id] && !a[g.id].dietary} />}
-          </div>
+              )
+            })}
+          </fieldset>
         ))}
-      </div>
-      {evs.some(e => e.key === 'party') && <>
-        <label htmlFor="sg">A song that gets you on the dance floor <small>(optional)</small></label>
-        <input id="sg" value={song} onChange={e => setSong(e.target.value)} autoComplete="off" />
-      </>}
-      <label htmlFor="msg">Anything else you want to tell us? <small>(optional)</small></label>
-      <textarea id="msg" value={msg} onChange={e => setMsg(e.target.value)} />
+        {maybes.length > 0 && <p className="rv-note">A maybe is totally fine for now. Please change it to a yes or a no by <b>{by}</b>{maybes.some(e => e.key === 'dinner') ? ' so we can confirm dinner numbers' : ''}. We’ll send you a reminder.</p>}
+      </div>}
+
+      {unnamedPlusOne && <div className="rv-more">
+        <label htmlFor="p1">Your plus-one’s name <small>(optional)</small></label>
+        <input id="p1" value={a[unnamedPlusOne.id].name} onChange={e => set(unnamedPlusOne.id, { name: e.target.value })} autoComplete="off" />
+      </div>}
+
+      {mode && mode !== 'none' && coming.length > 0 && <div className="rv-more">
+        <p className="rv-lab">Any allergies or dietary needs? <small>(optional)</small></p>
+        {solo
+          ? <input value={a[guests[0].id].dietary} onChange={e => set(guests[0].id, { dietary: e.target.value })} placeholder="e.g. vegetarian, no nuts" aria-label="Allergies or dietary needs" autoComplete="off" />
+          : <>
+              <div className="chips">{coming.filter(g => !(diet[g.id] || a[g.id].dietary)).map(g => (
+                <button type="button" key={g.id} onClick={() => setDiet(d => ({ ...d, [g.id]: true }))}>+ {a[g.id].name || g.name || 'Plus-one'}</button>
+              ))}</div>
+              {coming.filter(g => diet[g.id] || a[g.id].dietary).map(g => (
+                <input key={g.id} className="rv-diet" value={a[g.id].dietary} onChange={e => set(g.id, { dietary: e.target.value })}
+                  placeholder={`${a[g.id].name || g.name || 'Plus-one'}: e.g. vegetarian, no nuts`} aria-label={`Allergies or dietary needs for ${a[g.id].name || g.name || 'your plus-one'}`} autoComplete="off" autoFocus={diet[g.id] && !a[g.id].dietary} />
+              ))}
+            </>}
+      </div>}
+
+      {mode && <div className="rv-more">
+        {!extras
+          ? <button type="button" className="linkbtn" onClick={() => setExtras(true)}>+ {evs.some(e => e.key === 'party') ? 'Add a song request or a note for us' : 'Add a note for us'}</button>
+          : <>
+              {evs.some(e => e.key === 'party') && <>
+                <label htmlFor="sg">A song that gets you on the dance floor <small>(optional)</small></label>
+                <input id="sg" value={song} onChange={e => setSong(e.target.value)} autoComplete="off" />
+              </>}
+              <label htmlFor="msg">A note for us <small>(optional)</small></label>
+              <textarea id="msg" value={msg} onChange={e => setMsg(e.target.value)} />
+            </>}
+      </div>}
+
       {err && <div className="err" role="alert">{err}</div>}
-      <button className="btn btn-light send" type="submit" disabled={busy}>{busy ? 'Sending…' : 'Send our reply'}</button>
+      <button className="btn btn-light send" type="submit" disabled={busy}>{busy ? 'Sending…' : 'Send RSVP'}</button>
       <p className="note">{data.settings.contact_note}</p>
     </form>
   )
@@ -380,18 +435,23 @@ function AskBox({ token, data }: { token: string; data: P }) {
 }
 
 function Thanks({ data, onEdit }: { data: P; onEdit: () => void }) {
-  const yes = data.guests.some(g => Object.values(g.responses).some(Boolean))
+  const vals = data.guests.flatMap(g => Object.values(g.responses))
+  const yes = vals.includes(true), maybe = vals.includes('maybe')
+  const by = prettyDate(data.settings.rsvp_deadline).replace(/^\w+, /, '')
+  const mark = (v: Reply | undefined) => v === true ? 'yes' : v === 'maybe' ? 'maybe' : 'no'
   return (
     <div className="thanks" role="status">
-      <p className="big">{yes ? 'See you there!' : 'We’ll miss you!'}</p>
-      <p>{yes ? 'Thank you for letting us know. The rest of the website is now open to you.' : 'Thank you for letting us know. We’ll be thinking of you.'}</p>
+      <p className="big">{yes ? 'See you there!' : maybe ? 'Hope you can make it!' : 'We’ll miss you!'}</p>
+      <p>{yes || maybe ? 'Thank you for letting us know. The rest of the website is now open to you.' : 'Thank you for letting us know. We’ll be thinking of you.'}</p>
       <ul className="summary">
         {data.guests.map(g => (
-          <li key={g.id}><b>{g.name || 'Plus-one'}</b>: {data.events.map(e => `${e.name.replace(/^The /, '').toLowerCase()} ${g.responses[e.key] ? '✓' : '✗'}`).join(' · ')}
-            {g.dietary && <span className="small"> · {g.dietary}</span>}</li>
+          <li key={g.id}><b>{g.name || 'Plus-one'}</b>
+            <span className="rv-sum">{data.events.map(e => <span key={e.key} className={mark(g.responses[e.key])}>{evName(e.name)}: {mark(g.responses[e.key])}</span>)}</span>
+            {g.dietary && <span className="small">{g.dietary}</span>}</li>
         ))}
       </ul>
-      <button type="button" className="linkbtn" onClick={onEdit}>Change our reply</button>
+      {maybe && <p className="rv-note">Still a maybe? Please change it to a yes or a no by <b>{by}</b>. We’ll send you a reminder.</p>}
+      <button type="button" className={maybe ? 'btn btn-light' : 'linkbtn'} onClick={onEdit}>{maybe ? 'Update our reply' : 'Change our reply'}</button>
     </div>
   )
 }

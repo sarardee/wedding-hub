@@ -401,9 +401,53 @@ table.ht tfoot td{font-weight:700;background:#fbfaf3}
 .inv-events .tm{font:400 26px/1.15 'Instrument Serif',serif;color:var(--g);margin:2px 0 4px}
 .inv-events .vn{font-weight:500;font-size:15px;color:var(--g)}
 .inv-events .ad{color:#6c756f;font-size:13px}
+.inv-events .nt{margin-top:4px;font:italic 400 16px 'Instrument Serif',serif;color:#4f5a54}
 .inv-rsvp{margin-top:32px;width:min(100%,300px)}
 .card-more .by{margin:12px 0 0;font:300 14px 'DM Sans',sans-serif;color:#4f5a54}
 .card-more .again{display:block;margin:6px -6px 0 auto;padding:6px;font-size:12px;color:#6c756f}
 .card-more .love{margin:30px 0 36px;font:italic 400 22px 'Instrument Serif',serif;color:#4f5a54}
 
 @media (prefers-reduced-motion:reduce){.env-part,.env-flap,.sheet,.half,.qb,.card-more,.card-more>div{transition:none!important;animation:none!important}}
+
+/* ================================================================ the RSVP: one big choice, details only when it's mixed */
+.rv-choices{display:grid;gap:10px}
+.rv-choice{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:16px 18px;border-radius:14px;cursor:pointer;
+  background:rgba(248,247,229,.06);border:1.5px solid rgba(248,247,229,.32);color:var(--c);font:400 16px 'DM Sans',sans-serif;transition:background .2s,border-color .2s}
+.rv-choice:hover{border-color:rgba(248,247,229,.6)}
+.rv-choice b{display:block;font:600 18px/1.25 'DM Sans',sans-serif}
+.rv-choice small{display:block;margin-top:3px;font-size:14px;color:#cfd3c2}
+.rv-dot{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid rgba(248,247,229,.6);display:grid;place-items:center}
+.rv-choice[aria-pressed=true]{background:var(--c);border-color:var(--c);color:var(--g)}
+.rv-choice[aria-pressed=true] small{color:#4f5a54}
+.rv-choice[aria-pressed=true] .rv-dot{border-color:var(--g)}
+.rv-choice[aria-pressed=true] .rv-dot::after{content:'';width:11px;height:11px;border-radius:50%;background:var(--g)}
+.rv-evs{display:grid;gap:14px;margin-top:18px}
+.rv-ev{margin:0;padding:14px 16px 8px;border:1px solid rgba(248,247,229,.2);border-radius:14px;background:rgba(248,247,229,.04);min-width:0}
+.rv-ev legend{display:contents}
+.rv-ev legend b{display:block;font:400 26px/1.1 'Instrument Serif',serif;letter-spacing:0}
+.rv-ev legend span{display:block;margin:2px 0 10px;font:400 14px 'DM Sans',sans-serif;color:#cfd3c2}
+.rv-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid rgba(248,247,229,.1)}
+.rv-row:first-of-type{border-top:0}
+.rv-n{font:500 16px 'DM Sans',sans-serif;min-width:0;overflow-wrap:anywhere}
+.rv-seg{display:flex;flex:none;gap:4px;padding:3px;border-radius:999px;background:rgba(0,0,0,.18)}
+.rv-row:not(:has(.rv-n)) .rv-seg{flex:1}
+.rv-seg button{flex:1;min-width:58px;min-height:38px;padding:0 12px;border:0;border-radius:999px;background:transparent;color:var(--c);font:600 15px 'DM Sans',sans-serif;cursor:pointer}
+.rv-seg button[aria-pressed=true]{background:var(--c);color:var(--g)}
+.rv-seg button.mb[aria-pressed=true]{background:#e8c98f;color:#3d2a0c}
+.rv-note{margin:2px 0 0;padding:12px 14px;border-radius:12px;background:rgba(232,201,143,.14);border:1px solid rgba(232,201,143,.35);font:400 15px/1.5 'DM Sans',sans-serif;color:var(--c);text-align:left}
+.rv-more{margin-top:22px}
+.rv-more .linkbtn{padding:4px 0;font-size:16px;color:#cfd3c2}
+.f .rv-more label{margin-top:12px}
+.f .rv-more label:first-child{margin-top:0}
+.rv-lab{margin:0 0 10px;font:600 17px 'DM Sans',sans-serif}
+.rv-lab small{font-weight:400;color:#cfd3c2}
+.rv-more .chips button{border:1.5px solid rgba(248,247,229,.45);background:transparent;color:var(--c);border-radius:999px;padding:7px 13px;font:500 15px 'DM Sans',sans-serif;cursor:pointer}
+.f .rv-diet{margin-top:8px}
+.summary li b{font:600 17px 'DM Sans',sans-serif}
+.rv-sum{display:flex;flex-wrap:wrap;gap:2px 14px;margin-top:4px;font:400 15px/1.5 'DM Sans',sans-serif}
+.rv-sum .maybe{color:#e8c98f}
+.rv-sum .no{opacity:.6}
+.summary li .small{display:block}
+.thanks .rv-note{margin:14px 0 6px}
+.thanks .btn{margin-top:12px}
+@media (max-width:380px){.rv-seg button{min-width:50px;padding:0 8px;font-size:14px}}
