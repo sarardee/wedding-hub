@@ -199,18 +199,21 @@ ${h.email ? `<div style="font-size:12px;color:#888;margin-top:6px">Email for upd
       // Invitations: greeting, title, the photo (with its "click to open" button), date and RSVP-by; the rest waits behind the click.
       const isInvite = template !== 'maybe' && template !== 'reminder'
       const title = `You’ve been invited to Michael and Sara’s ${party ? 'Wedding Party' : 'Wedding'}`
-      const html = isInvite ? `<!doctype html><html><head><meta name="color-scheme" content="light only"></head><body style="margin:0;padding:0;background:#efede0">
+      const html = isInvite ? `<!doctype html><html><head><meta name="color-scheme" content="light only"></head><body style="margin:0;padding:0;background:#0c1f17" bgcolor="#0c1f17">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent">${esc(title)}. ${esc(when)}.</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px">
-<table role="presentation" width="100%" style="max-width:480px;background:#f8f7e5;border-radius:18px" cellpadding="0" cellspacing="0">
-<tr><td style="padding:30px 28px 0;text-align:center;font-family:'Courier New',monospace;font-size:16px;color:#4f5a54">dear ${esc(names.toLowerCase())},</td></tr>
-${fromName ? `<tr><td style="padding:10px 28px 0;text-align:center;font-family:Arial,sans-serif;font-size:14px;color:#4f5a54">${esc(fromName)} passed along your very own invitation.</td></tr>` : ''}
-<tr><td style="padding:14px 28px 0;text-align:center;font-family:Georgia,serif;font-size:25px;line-height:1.3;color:#0c1f17">You’ve been invited to<br>${esc(title.replace(/^You’ve been invited to /, ''))}</td></tr>
-<tr><td align="center" style="padding:22px 20px 0"><a href="${link}" style="display:block;text-decoration:none"><img src="${site}/email/invite-photo.jpg" width="440" alt="Click to open your invitation" style="display:block;width:100%;max-width:440px;height:auto;border:0;border-radius:12px"></a></td></tr>
-<tr><td style="padding:24px 28px 0;text-align:center;font-family:Georgia,serif;font-size:22px;color:#0c1f17">${esc(when)}</td></tr>
-<tr><td style="padding:12px 28px 0;text-align:center;font-family:Arial,sans-serif;font-size:15px;line-height:1.6;color:#3c4540"><a href="${link}" style="color:#0c1f17;font-weight:bold">Open your invitation</a> to see the details.</td></tr>
-<tr><td style="padding:4px 28px 30px;text-align:center;font-family:Arial,sans-serif;font-size:15px;line-height:1.6;color:#3c4540">RSVP by ${esc(rsvpBy)}.</td></tr>
-</table></td></tr></table></body></html>` : `<!doctype html><html><body style="margin:0;background:#efede0;padding:24px 12px;font-family:Georgia,serif">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#0c1f17" style="background:#0c1f17"><tr><td align="center" style="padding:28px 12px 22px">
+<table role="presentation" width="100%" style="max-width:480px;background:#f8f7e5;border-radius:18px" bgcolor="#f8f7e5" cellpadding="0" cellspacing="0"><tr><td style="padding:10px">
+<table role="presentation" width="100%" style="border:1.5px solid #0c1f17;border-radius:12px" cellpadding="0" cellspacing="0">
+<tr><td style="padding:28px 22px 0;text-align:center;font-family:'Courier New',monospace;font-size:16px;color:#4f5a54">dear ${esc(names.toLowerCase())},</td></tr>
+${fromName ? `<tr><td style="padding:10px 22px 0;text-align:center;font-family:Arial,sans-serif;font-size:14px;color:#4f5a54">${esc(fromName)} passed along your very own invitation.</td></tr>` : ''}
+<tr><td style="padding:14px 22px 0;text-align:center;font-family:Georgia,serif;font-size:25px;line-height:1.3;color:#0c1f17">You’ve been invited to<br>${esc(title.replace(/^You’ve been invited to /, ''))}</td></tr>
+<tr><td align="center" style="padding:22px 16px 0"><a href="${link}" style="display:block;text-decoration:none"><img src="${site}/email/invite-photo.jpg" width="440" alt="Click to open your invitation" style="display:block;width:100%;max-width:440px;height:auto;border:0;border-radius:12px"></a></td></tr>
+<tr><td style="padding:24px 22px 0;text-align:center;font-family:Georgia,serif;font-size:22px;color:#0c1f17">${esc(when)}</td></tr>
+<tr><td style="padding:12px 22px 0;text-align:center;font-family:Arial,sans-serif;font-size:15px;line-height:1.6;color:#3c4540"><a href="${link}" style="color:#0c1f17;font-weight:bold">Open your invitation</a> to see the details.</td></tr>
+<tr><td style="padding:4px 22px 28px;text-align:center;font-family:Arial,sans-serif;font-size:15px;line-height:1.6;color:#3c4540">RSVP by ${esc(rsvpBy)}.</td></tr>
+</table></td></tr></table>
+<div style="padding:18px 12px 0;text-align:center;font-family:'Courier New',monospace;font-size:13px;line-height:1.6;color:#b9c0b0">with love, ${esc(String(s.couple ?? 'Sara & Michael'))}</div>
+</td></tr></table></body></html>` : `<!doctype html><html><body style="margin:0;background:#efede0;padding:24px 12px;font-family:Georgia,serif">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">
 <table role="presentation" width="100%" style="max-width:520px;background:#0c1f17;border-radius:18px;color:#f8f7e5" cellpadding="0" cellspacing="0">
 <tr><td style="padding:28px 28px 0;text-align:center;font-family:'Courier New',monospace;font-size:16px;color:#dfe2d2">dear ${esc(names.toLowerCase())},</td></tr>
