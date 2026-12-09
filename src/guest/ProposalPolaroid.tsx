@@ -22,7 +22,7 @@ const T = {
   walk: 0.9, walkEnd: 3.2, zoom: 3.2, zoomEnd: 4.1, turn: 4.3, kneel: 5.0, kneelEnd: 5.7, box: 5.8,
   react: 6.5, nod: 7.3, nodEnd: 8.3, ring: 8.4, give: 8.9, ringOn: 9.6, ringDone: 10.1,
   stand: 11.0, standEnd: 11.6, phone: 11.7, phoneUp: 12.3, flash: 13.1,
-  reveal: 13.1, revealEnd: 14.7, end: 14.8,
+  reveal: 13.1, revealEnd: 15.6, end: 15.8,
 }
 
 // ---------------------------------------------------------------- tiny maths helpers

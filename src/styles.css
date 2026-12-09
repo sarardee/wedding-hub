@@ -386,10 +386,10 @@ table.ht tfoot td{font-weight:700;background:#fbfaf3}
 .crease{position:absolute;pointer-events:none;opacity:.32}
 .crease.v{left:50%;top:0;bottom:0;width:2px;margin-left:-1px;background:linear-gradient(90deg,rgba(255,255,255,.35),rgba(60,45,20,.18))}
 .crease.h{top:50%;left:0;right:0;height:2px;margin-top:-1px;background:linear-gradient(180deg,rgba(255,255,255,.35),rgba(60,45,20,.18))}
-.card-more{display:grid;grid-template-rows:0fr;transition:grid-template-rows 1.2s cubic-bezier(.3,.7,.2,1)}
-.card-more>div{overflow:hidden;text-align:center;padding:0 clamp(24px,8vw,44px);opacity:0;transition:opacity .9s ease .2s}
+.card-more{display:grid;grid-template-rows:0fr;transition:grid-template-rows 1.8s cubic-bezier(.45,0,.15,1)}
+.card-more>div{overflow:hidden;text-align:center;padding:0 clamp(24px,8vw,44px);opacity:0;transform:translateY(-10px);transition:opacity 1.3s ease .45s,transform 1.6s cubic-bezier(.3,.7,.2,1) .3s}
 .st-final .card-more{grid-template-rows:1fr}
-.st-final .card-more>div{opacity:1}
+.st-final .card-more>div{opacity:1;transform:none}
 .card-more .dear{margin:22px 0 0;font:400 15px 'Courier Prime',monospace;color:#4f5a54}
 .card-more .lead{margin:20px auto 14px;max-width:270px;font:300 15px/1.65 'DM Sans',sans-serif;letter-spacing:.01em;color:#4f5a54}
 .card-more h1{margin:0;font:400 clamp(46px,13.5vw,66px)/1 'Instrument Serif',serif;letter-spacing:-.005em;white-space:nowrap}
@@ -403,7 +403,7 @@ table.ht tfoot td{font-weight:700;background:#fbfaf3}
 .inv-events .ad{color:#6c756f;font-size:13px}
 .inv-rsvp{margin-top:32px;width:min(100%,300px)}
 .card-more .by{margin:12px 0 0;font:300 14px 'DM Sans',sans-serif;color:#4f5a54}
-.card-more .again{display:block;margin:6px -6px 0 auto;padding:6px;font-size:14px;color:#4f5a54}
+.card-more .again{display:block;margin:6px -6px 0 auto;padding:6px;font-size:12px;color:#6c756f}
 .card-more .love{margin:30px 0 36px;font:italic 400 22px 'Instrument Serif',serif;color:#4f5a54}
 
 @media (prefers-reduced-motion:reduce){.env-part,.env-flap,.sheet,.half,.qb,.card-more,.card-more>div{transition:none!important;animation:none!important}}
