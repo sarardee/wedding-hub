@@ -196,7 +196,7 @@ ${h.email ? `<div style="font-size:12px;color:#888;margin-top:6px">Email for upd
       const cta = template === 'maybe' ? 'Update your RSVP' : 'Open your invitation'
       const party = h.group_code === 'C'
       const gif = `${site}/email/${party ? 'card-party' : 'card'}.gif`
-      // Invitations are just the sealed envelope: everything else waits behind the click.
+      // Invitations: greeting, title, the photo (with its "click to open" button), date and RSVP-by; the rest waits behind the click.
       const isInvite = template !== 'maybe' && template !== 'reminder'
       const title = `You’ve been invited to Michael and Sara’s ${party ? 'Wedding Party' : 'Wedding'}`
       const html = isInvite ? `<!doctype html><html><head><meta name="color-scheme" content="light only"></head><body style="margin:0;padding:0;background:#efede0">
