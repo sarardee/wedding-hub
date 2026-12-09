@@ -29,7 +29,7 @@ async function mail(_admin: Admin, cfg: Record<string, unknown>, to: string[], s
   const r = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from: cfg.email_from, to, subject, html, text }),
+    body: JSON.stringify({ from: cfg.email_from, to, subject, html, text, headers: { 'X-Entity-Ref-ID': crypto.randomUUID() } }),
   })
   return r.ok ? { ok: true, error: '' } : { ok: false, error: (await r.text()).slice(0, 160) }
 }
@@ -198,7 +198,8 @@ ${h.email ? `<div style="font-size:12px;color:#888;margin-top:6px">Email for upd
       const gif = `${site}/email/${party ? 'card-party' : 'card'}.gif`
       // Invitations: greeting, title, the photo (with its "click to open" button), date and RSVP-by; the rest waits behind the click.
       const isInvite = template !== 'maybe' && template !== 'reminder'
-      const title = `You’ve been invited to Michael and Sara’s ${party ? 'Wedding Party' : 'Wedding'}`
+      const cheer = party ? 'Come party with us!' : 'Celebrate with us!'
+      const title = `We’re getting married! ${cheer}`
       const html = isInvite ? `<!doctype html><html><head><meta name="color-scheme" content="light only"></head><body style="margin:0;padding:0;background:#0c1f17" bgcolor="#0c1f17">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent">${esc(title)}. ${esc(when)}.</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#0c1f17" style="background:#0c1f17"><tr><td align="center" style="padding:28px 12px 22px">
@@ -206,7 +207,8 @@ ${h.email ? `<div style="font-size:12px;color:#888;margin-top:6px">Email for upd
 <table role="presentation" width="100%" style="border:1.5px solid #0c1f17;border-radius:12px" cellpadding="0" cellspacing="0">
 <tr><td style="padding:28px 22px 0;text-align:center;font-family:'Courier New',monospace;font-size:16px;color:#4f5a54">dear ${esc(names.toLowerCase())},</td></tr>
 ${fromName ? `<tr><td style="padding:10px 22px 0;text-align:center;font-family:Arial,sans-serif;font-size:14px;color:#4f5a54">${esc(fromName)} passed along your very own invitation.</td></tr>` : ''}
-<tr><td style="padding:14px 22px 0;text-align:center;font-family:Georgia,serif;font-size:25px;line-height:1.3;color:#0c1f17">You’ve been invited to<br>${esc(title.replace(/^You’ve been invited to /, ''))}</td></tr>
+<tr><td style="padding:12px 22px 0;text-align:center;font-family:Georgia,serif;font-size:30px;line-height:1.2;color:#0c1f17">We’re getting married!</td></tr>
+<tr><td style="padding:6px 22px 0;text-align:center;font-family:Georgia,serif;font-style:italic;font-size:21px;line-height:1.3;color:#0c1f17">${esc(cheer)}</td></tr>
 <tr><td align="center" style="padding:22px 16px 0"><a href="${link}" style="display:block;text-decoration:none"><img src="${site}/email/invite-photo.jpg" width="440" alt="Click to open your invitation" style="display:block;width:100%;max-width:440px;height:auto;border:0;border-radius:12px"></a></td></tr>
 <tr><td style="padding:24px 22px 0;text-align:center;font-family:Georgia,serif;font-size:22px;color:#0c1f17">${esc(when)}</td></tr>
 <tr><td style="padding:12px 22px 0;text-align:center;font-family:Arial,sans-serif;font-size:15px;line-height:1.6;color:#3c4540"><a href="${link}" style="color:#0c1f17;font-weight:bold">Open your invitation</a> to see the details.</td></tr>
@@ -229,7 +231,7 @@ ${fromName ? `<tr><td style="padding:18px 30px 0;text-align:center;font-family:'
       const r = await fetch('https://api.resend.com/emails', {
         method: 'POST',
         headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ from: s.email_from, to: [h.email], subject: t?.subject ?? 'You’re invited!', html, text }),
+        body: JSON.stringify({ from: s.email_from, to: [h.email], subject: t?.subject ?? 'You’re invited!', html, text, headers: { 'X-Entity-Ref-ID': crypto.randomUUID() } }),
       })
       if (!r.ok) { results.push({ id: h.id, status: `failed: ${(await r.text()).slice(0, 120)}` }); continue }
       sent++
