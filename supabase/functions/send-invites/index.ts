@@ -194,7 +194,14 @@ ${h.email ? `<div style="font-size:12px;color:#888;margin-top:6px">Email for upd
       const cta = template === 'maybe' ? 'Update your RSVP' : 'Open your invitation'
       const party = h.group_code === 'C'
       const gif = `${site}/email/${party ? 'card-party' : 'card'}.gif`
-      const html = `<!doctype html><html><body style="margin:0;background:#efede0;padding:24px 12px;font-family:Georgia,serif">
+      // Invitations are just the sealed envelope: everything else waits behind the click.
+      const isInvite = template !== 'maybe' && template !== 'reminder'
+      const html = isInvite ? `<!doctype html><html><head><meta name="color-scheme" content="light only"></head><body style="margin:0;padding:0;background:#ffffff">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent">${esc(t?.greeting ?? 'You’re invited!')} Tap the envelope to open.</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px">
+${fromName ? `<p style="margin:0 0 14px;font-family:Georgia,serif;font-size:15px;color:#4f5a54">${esc(fromName)} passed along your very own invitation.</p>` : ''}
+<a href="${link}" style="display:block;max-width:440px;text-decoration:none"><img src="${site}/email/envelope.jpg" width="440" alt="A sealed invitation from Sara &amp; Michael. Tap to open." style="display:block;width:100%;max-width:440px;height:auto;border:0;border-radius:14px"></a>
+</td></tr></table></body></html>` : `<!doctype html><html><body style="margin:0;background:#efede0;padding:24px 12px;font-family:Georgia,serif">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">
 <table role="presentation" width="100%" style="max-width:520px;background:#0c1f17;border-radius:18px;color:#f8f7e5" cellpadding="0" cellspacing="0">
 <tr><td style="padding:28px 28px 0;text-align:center;font-family:'Courier New',monospace;font-size:16px;color:#dfe2d2">dear ${esc(names.toLowerCase())},</td></tr>
