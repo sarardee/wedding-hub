@@ -19,6 +19,10 @@ const esc = (s: string) => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt
 
 // deno-lint-ignore no-explicit-any
 type Admin = any
+// Everyone on an invite, main guests first and plus-ones after, the same order as on the website.
+type Person = { name: string | null; is_plus_one?: boolean; sort?: number | null }
+const byInvite = (a: Person, b: Person) => Number(!!a.is_plus_one) - Number(!!b.is_plus_one) || (a.sort ?? 0) - (b.sort ?? 0)
+const namesOf = (gs: Person[], fallback: string) => [...gs].sort(byInvite).map(g => g.name).filter(Boolean).join(' & ') || fallback
 async function setting(admin: Admin, keys: string[]) {
   const { data } = await admin.from('settings').select('key,value').in('key', keys)
   return Object.fromEntries(((data ?? []) as { key: string; value: unknown }[]).map(r => [r.key, r.value])) as Record<string, unknown>
@@ -83,7 +87,7 @@ Deno.serve(async req => {
       const { data: evs } = await admin.from('events').select('key,name').order('sort')
       const evName = (k: string) => (evs?.find(e => e.key === k)?.name ?? k).replace(/^The /, '')
       const blocks = hs.map(h => {
-        const gs = (h.guests as any[]).sort((a, b) => Number(a.is_plus_one) - Number(b.is_plus_one) || (a.sort ?? 0) - (b.sort ?? 0))
+        const gs = (h.guests as any[]).sort(byInvite)
         const lines = gs.map(g => {
           const rs = (g.rsvp_responses as { event_key: string; attending: boolean | null }[])
             .sort((a, b) => (evs?.findIndex(e => e.key === a.event_key) ?? 0) - (evs?.findIndex(e => e.key === b.event_key) ?? 0))
@@ -122,12 +126,12 @@ ${h.email ? `<div style="font-size:12px;color:#888;margin-top:6px">Email for upd
       const site = String(cfg.site_url).replace(/\/$/, '')
       const { data: ids } = await admin.rpc('announcement_household_ids', { p_audience: a.audience })
       const idList = ((ids ?? []) as unknown[]).map(x => typeof x === 'string' ? x : (x as any).announcement_household_ids)
-      const { data: hs } = idList.length ? await admin.from('households').select('id,display_name,email,token,guests(name)').in('id', idList) : { data: [] }
+      const { data: hs } = idList.length ? await admin.from('households').select('id,display_name,email,token,guests(name,is_plus_one,sort)').in('id', idList) : { data: [] }
       const results: { id: string; status: string }[] = []
       let sent = 0
       for (const h of hs ?? []) {
         if (!h.email) { results.push({ id: h.id, status: 'no email' }); continue }
-        const names = (h.guests as { name: string | null }[]).map(g => g.name).filter(Boolean).join(' & ') || h.display_name
+        const names = namesOf(h.guests as Person[], h.display_name)
         const link = `${site}/w/${h.token}`
         const paras = String(a.body).split(/\n{2,}/).map(p => `<p style="margin:0 0 14px">${esc(p).replace(/\n/g, '<br>')}</p>`).join('')
         const html = shell(`
@@ -183,7 +187,7 @@ ${h.email ? `<div style="font-size:12px;color:#888;margin-top:6px">Email for upd
     const site = String(s.site_url).replace(/\/$/, '')
 
     const { data: tpls } = await admin.from('email_templates').select('*')
-    const { data: hs, error } = await admin.from('households').select('id,display_name,email,token,group_code,invite_status,guests(name,is_plus_one)').in('id', household_ids)
+    const { data: hs, error } = await admin.from('households').select('id,display_name,email,token,group_code,invite_status,guests(name,is_plus_one,sort)').in('id', household_ids)
     if (error) throw error
 
     const results: { id: string; status: string }[] = []
@@ -191,7 +195,7 @@ ${h.email ? `<div style="font-size:12px;color:#888;margin-top:6px">Email for upd
     for (const h of hs ?? []) {
       if (!h.email) { results.push({ id: h.id, status: 'no email' }); continue }
       const t = tpls?.find(t => t.key === (template === 'reminder' || template === 'maybe' ? template : h.group_code))
-      const names = (h.guests as { name: string | null }[]).map(g => g.name).filter(Boolean).join(' & ') || h.display_name
+      const names = namesOf(h.guests as Person[], h.display_name)
       const link = template === 'maybe' ? `${site}/w/${h.token}#rsvp` : `${site}/i/${h.token}`
       const cta = template === 'maybe' ? 'Update your RSVP' : 'Open your invitation'
       const party = h.group_code === 'C'
