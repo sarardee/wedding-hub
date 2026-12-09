@@ -33,7 +33,8 @@ export default function Portal() {
   const faqs = data.content.filter(c => ['faq', 'details', 'travel', 'stay', 'other'].includes(c.section))
   const gifts = byKind('gifts')
   const etransfer = data.private?.etransfer_email
-  const showGifts = unlocked && !!etransfer
+  // Gifts are there for anyone who goes looking (menu link, near the bottom), but nothing points them out.
+  const showGifts = unlocked && gifts.length > 0
   const showPhotos = unlocked && s.photos_open === true
 
   return (
@@ -88,7 +89,6 @@ export default function Portal() {
             ...(party ? [] : ['the full schedule']),
             ...(hiddenAddrs.length ? [hiddenAddrs.length > 1 || !hiddenAddrs[0] ? 'addresses' : `the ${hiddenAddrs[0]} address`] : []),
             ...(reception ? ['song & food requests'] : []),
-            'gift details',
           ]} />}
         </div></section>
 
@@ -115,7 +115,7 @@ export default function Portal() {
         {showGifts && <section className="s" id="gifts"><div className="wrap">
           <h2 className="h">Gifts</h2>
           {gifts.map(g => <div className="card" key={g.id}><p style={{ margin: 0, whiteSpace: 'pre-line' }}>{g.body}</p></div>)}
-          <div className="card"><p style={{ margin: 0 }}><b>Interac e-Transfer:</b> <span className="type" style={{ wordBreak: 'break-all' }}>{etransfer}</span></p></div>
+          {etransfer && <div className="card"><p style={{ margin: 0 }}><b>Interac e-Transfer:</b> <span className="type" style={{ wordBreak: 'break-all' }}>{etransfer}</span></p></div>}
         </div></section>}
 
         {showPhotos && <Photos token={token} />}
