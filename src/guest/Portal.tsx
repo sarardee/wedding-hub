@@ -118,7 +118,6 @@ export default function Portal() {
 
       <footer className="ft">
         <div className="polas" aria-hidden="true">
-          <figure className="pola"><img src={`${photo}walk-color.jpg`} alt="" loading="lazy" width={900} height={1200} /><figcaption>us, mid-laugh</figcaption></figure>
           <figure className="pola"><img src={`${photo}summit.jpg`} alt="" loading="lazy" width={900} height={1200} /><figcaption>we said yes!</figcaption></figure>
         </div>
         <p className="love">with love, {s.couple || 'Sara & Michael'}</p>
