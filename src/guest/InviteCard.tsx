@@ -129,7 +129,9 @@ export default function InviteCard({ demo }: { demo?: 'A' | 'C' } = {}) {
             <p className="lead">{party ? <>We are getting married!<br />Come party with us!</> : 'together with our families, we invite you to the wedding of'}</p>
             <h1>{couple}</h1>
             <p className="date">{prettyDate(s.wedding_date) || 'Saturday, April 10, 2027'}</p>
-            <EventList events={data.events} city={s.city} unlocked={data.unlocked} party={party} />
+            {/* Ceremony guests (group B) are welcome at the party too, but the card itself only shows the ceremony;
+                the party appears on their details page with a softer note. */}
+            <EventList events={data.household.group === 'B' ? data.events.filter(e => e.key === 'ceremony') : data.events} city={s.city} unlocked={data.unlocked} party={party} />
             <button type="button" className="btn btn-dark inv-rsvp" onClick={toDetails} tabIndex={stage === 'final' ? 0 : -1}>
               {data.unlocked ? 'See your reply & the details' : 'RSVP & all the details'}
             </button>
