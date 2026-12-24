@@ -48,6 +48,8 @@ export default function Guests() {
   const [open, setOpen] = useState<Household | 'new' | null>(null)
   const [sending, setSending] = useState(false)
   const [templates, setTemplates] = useState(false)
+  const [view, setViewState] = useState<'list' | 'sides'>(() => { try { return localStorage.getItem('guests-view') === 'sides' ? 'sides' : 'list' } catch { return 'list' } })
+  const setView = (v: 'list' | 'sides') => { setViewState(v); try { localStorage.setItem('guests-view', v) } catch { /* private mode */ } }
 
   const reload = () => loadHouseholds().then(setHs).catch(e => setErr(errText(e)))
   useEffect(() => { reload() }, [])
@@ -93,10 +95,14 @@ export default function Guests() {
           <option value="">Any status</option>{['not_sent', 'sent', 'opened', 'responded'].map(s => <option key={s} value={s}>{s.replace('_', ' ')}</option>)}
         </select>
         <span className="grow" />
+        <div className="seg" role="group" aria-label="View">
+          <button type="button" className={view === 'list' ? 'on' : ''} aria-pressed={view === 'list'} onClick={() => setView('list')}>List</button>
+          <button type="button" className={view === 'sides' ? 'on' : ''} aria-pressed={view === 'sides'} onClick={() => setView('sides')}>By side</button>
+        </div>
         {write && <button className="hbtn" onClick={() => setTemplates(true)}>Email wording</button>}
         <button className="hbtn" onClick={exportCsv}>Export CSV</button>
       </div>
-      <div className="tablewrap">
+      {view === 'sides' ? <SidesView hs={shown} sel={sel} toggle={toggle} onOpen={setOpen} /> : <div className="tablewrap">
         <table className="ht">
           <thead><tr>
             <th><input type="checkbox" aria-label="Select all shown" checked={allSel} onChange={() => setSel(allSel ? new Set() : new Set(shown.map(h => h.id)))} /></th>
@@ -117,11 +123,73 @@ export default function Guests() {
             ))}
           </tbody>
         </table>
-      </div>
+      </div>}
       {open && <HouseholdEditor h={open === 'new' ? null : open} all={hs} write={write} onClose={() => setOpen(null)} onChanged={reload} />}
       {sending && <SendDialog hs={hs.filter(h => sel.has(h.id))} onClose={() => { setSending(false); reload() }} />}
       {templates && <TemplatesDialog onClose={() => setTemplates(false)} />}
     </>
+  )
+}
+
+// Which column a household goes in: Michael's side on the left, both in the middle, Sara's on the right.
+// Sara's parents' friends (side "Rani" or "Stan"/"Stanley") count as Sara's side, with a small tag.
+type Side = 'michael' | 'both' | 'sara'
+function sideOf(h: Household): { side: Side; via?: string } {
+  const s = (h.side ?? '').trim().toLowerCase()
+  if (s === 'michael') return { side: 'michael' }
+  if (s === 'sara') return { side: 'sara' }
+  if (s === 'rani') return { side: 'sara', via: 'Rani' }
+  if (s === 'stan' || s === 'stanley') return { side: 'sara', via: 'Stan' }
+  if (s === 'both') return { side: 'both' }
+  return { side: 'both', via: 'side not set' }
+}
+const SIDE_TITLE: Record<Side, string> = { michael: 'Michael’s side', both: 'Both of us', sara: 'Sara’s side' }
+const GROUP_SHORT: Record<string, string> = { A: 'Ceremony · dinner · party', B: 'Ceremony', C: 'Party only' }
+
+function SidesView({ hs, sel, toggle, onOpen }: { hs: Household[]; sel: Set<string>; toggle: (id: string) => void; onOpen: (h: Household) => void }) {
+  const cols: Side[] = ['michael', 'both', 'sara']
+  const by = (side: Side) => hs.filter(h => sideOf(h).side === side)
+    .sort((a, b) => a.group_code.localeCompare(b.group_code) || a.display_name.localeCompare(b.display_name))
+  const ppl = (list: Household[]) => list.reduce((n, h) => n + h.guests.length, 0)
+  const total = ppl(hs) || 1
+  return (
+    <div className="sides-wrap">
+      <div className="sides-bar" aria-label="People by side">
+        {cols.map(c => { const n = ppl(by(c)); return n ? <div key={c} className={`sb sb-${c}`} style={{ flexGrow: n }} title={`${SIDE_TITLE[c]}: ${n} people`}><b>{n}</b> {SIDE_TITLE[c].replace('’s side', '')}</div> : null })}
+      </div>
+      <div className="sides">
+        {cols.map(c => {
+          const list = by(c)
+          return (
+            <section key={c} className={`side side-${c}`} aria-label={SIDE_TITLE[c]}>
+              <h2>{SIDE_TITLE[c]}<span className="small muted"> · {list.length} invite{list.length === 1 ? '' : 's'} · {ppl(list)} people</span></h2>
+              {list.map(h => {
+                const via = sideOf(h).via
+                return (
+                  <div key={h.id} className={`hh-card${sel.has(h.id) ? ' sel' : ''}`} role="button" tabIndex={0} onClick={() => onOpen(h)}
+                    onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpen(h) } }}>
+                    <div className="hh-top">
+                      <input type="checkbox" aria-label={`Select ${h.display_name}`} checked={sel.has(h.id)} onClick={e => e.stopPropagation()} onChange={() => toggle(h.id)} />
+                      <b>{h.display_name}</b>
+                      <Pill v={h.invite_status} />
+                    </div>
+                    <ul className="hh-people">
+                      {h.guests.map(g => <li key={g.id} className={g.is_plus_one ? 'plus' : ''}>{g.name || 'guest of their choice'}{g.is_plus_one ? ' (+1)' : ''}</li>)}
+                    </ul>
+                    <div className="hh-meta small">
+                      <span className={`gtag g${h.group_code}`}>{GROUP_SHORT[h.group_code]}</span>
+                      {via && <span className="muted">via {via}</span>}
+                      {!h.email && <span className="noemail">no email</span>}
+                    </div>
+                  </div>
+                )
+              })}
+              {!list.length && <p className="small muted">No invites here{hs.length ? ' with these filters' : ''}.</p>}
+            </section>
+          )
+        })}
+      </div>
+    </div>
   )
 }
 

@@ -638,3 +638,27 @@ section.upd{padding:28px 0 0}
 
 /* Seating planner (an iframe so its own styles and 3D view stay separate) */
 .planner-frame{display:block;width:100%;height:calc(100dvh - 170px);min-height:620px;border:1px solid var(--line, #d9d6c3);border-radius:14px;background:#fff}
+
+/* Guests & invites: "By side" view */
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff}
+.seg button{border:0;background:none;padding:7px 12px;font:600 14px 'DM Sans';color:var(--m);cursor:pointer}
+.seg button.on{background:var(--g);color:var(--c)}
+.sides-bar{display:flex;gap:3px;height:30px;margin:0 0 14px;border-radius:8px;overflow:hidden;font-size:13px}
+.sides-bar .sb{display:flex;align-items:center;justify-content:center;gap:4px;padding:0 8px;white-space:nowrap;overflow:hidden;min-width:60px}
+.sb-michael{background:#d6e4f5;color:#1e4475}.sb-both{background:#e6dcf0;color:#4b2a6b}.sb-sara{background:#f7d3e4;color:#7d1a4d}
+.sides{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:start}
+.side{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;border-top-width:4px}
+.side-michael{border-top-color:#7ea3d4}.side-both{border-top-color:#a98bc7}.side-sara{border-top-color:#e39abf}
+.side h2{font:600 16px 'DM Sans';margin:2px 4px 10px;color:var(--g)}
+.hh-card{border:1px solid #eee9d8;border-radius:10px;padding:9px 10px;margin:0 0 8px;cursor:pointer;background:#fffdf7}
+.hh-card:hover,.hh-card:focus-visible{border-color:var(--g);outline:none}
+.hh-card.sel{background:#f3f1e2;border-color:var(--g)}
+.hh-top{display:flex;align-items:center;gap:8px}
+.hh-top b{flex:1;font-size:14px;line-height:1.3}
+.hh-people{list-style:none;margin:5px 0 6px 24px;padding:0;font-size:13.5px;color:#333;line-height:1.45}
+.hh-people li.plus{color:var(--m);font-style:italic}
+.hh-meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-left:24px}
+.gtag{border-radius:999px;padding:0 7px;font-weight:600;font-size:11.5px}
+.gtag.gA{background:#d7ecd9;color:#1f5a2a}.gtag.gB{background:#f6efb7;color:#6b5a00}.gtag.gC{background:#eceae2;color:#5b5b52}
+.noemail{color:#9b1c3a;font-weight:600}
+@media (max-width:900px){.sides{grid-template-columns:1fr}}
