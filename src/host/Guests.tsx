@@ -9,6 +9,7 @@ export type Household = {
   id: string; display_name: string; token: string; group_code: 'A' | 'B' | 'C'; invited_events: string[]; email: string | null; phone: string | null
   mailing_address: string | null; side: string | null; notes: string | null; invite_status: string; invite_sent_at: string | null; split_from?: string | null
   invite_opened_at: string | null; rsvp_submitted_at: string | null; rsvp_message: string | null; guests: Person[]
+  invite_maybe?: boolean   // a "maybe" invite: held back, not sent with the others
 }
 type Template = { key: string; label: string; subject: string; greeting: string | null; body: string | null }
 
@@ -55,11 +56,12 @@ export default function Guests() {
   useEffect(() => { reload() }, [])
 
   const shown = useMemo(() => hs.filter(h =>
-    (!group || h.group_code === group) && (!status || h.invite_status === status) &&
+    (!group || h.group_code === group) && (!status || (status === 'maybe' ? !!h.invite_maybe : h.invite_status === status)) &&
     (!q || (h.display_name + ' ' + (h.email ?? '') + ' ' + h.guests.map(g => g.name).join(' ')).toLowerCase().includes(q.toLowerCase()))), [hs, q, group, status])
   const counts = eventCounts(hs)
   const people = hs.reduce((a, h) => a + h.guests.length, 0)
-  const allSel = shown.length > 0 && shown.every(h => sel.has(h.id))
+  const selectable = shown.filter(h => !h.invite_maybe)
+  const allSel = selectable.length > 0 && selectable.every(h => sel.has(h.id))
 
   function toggle(id: string) { setSel(s => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n }) }
   function exportCsv() {
@@ -92,7 +94,7 @@ export default function Guests() {
           <option value="">All groups</option>{Object.entries(GROUP_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </select>
         <select className="hsel" value={status} onChange={e => setStatus(e.target.value)}>
-          <option value="">Any status</option>{['not_sent', 'sent', 'opened', 'responded'].map(s => <option key={s} value={s}>{s.replace('_', ' ')}</option>)}
+          <option value="">Any status</option>{['not_sent', 'sent', 'opened', 'responded'].map(s => <option key={s} value={s}>{s.replace('_', ' ')}</option>)}<option value="maybe">maybe (on hold)</option>
         </select>
         <span className="grow" />
         <div className="seg" role="group" aria-label="View">
@@ -105,7 +107,7 @@ export default function Guests() {
       {view === 'sides' ? <SidesView hs={shown} sel={sel} toggle={toggle} onOpen={setOpen} /> : <div className="tablewrap">
         <table className="ht">
           <thead><tr>
-            <th><input type="checkbox" aria-label="Select all shown" checked={allSel} onChange={() => setSel(allSel ? new Set() : new Set(shown.map(h => h.id)))} /></th>
+            <th><input type="checkbox" aria-label="Select all shown" checked={allSel} title="Select all shown (maybes stay unticked)" onChange={() => setSel(allSel ? new Set() : new Set(selectable.map(h => h.id)))} /></th>
             <th>Invite</th><th>Group</th><th>Email / phone</th><th>Status</th>
             {EVENTS.map(e => <th key={e}>{EVENT_LABEL[e]}</th>)}<th>Dietary</th>
           </tr></thead>
@@ -116,7 +118,7 @@ export default function Guests() {
                 <td><b>{h.display_name}</b><div className="small muted">{h.guests.length} {h.guests.length === 1 ? 'person' : 'people'}{h.side ? ` · ${h.side}` : ''}{h.split_from ? ` · own invite, from ${hs.find(o => o.id === h.split_from)?.display_name ?? 'another invite'}` : ''}</div></td>
                 <td>{h.group_code}</td>
                 <td className="small">{h.email || <span className="muted">no email</span>}{h.phone && <div>{h.phone}</div>}</td>
-                <td><Pill v={h.invite_status} />{h.invite_sent_at && <div className="small muted">sent {fmtDate(h.invite_sent_at)}</div>}</td>
+                <td><Pill v={h.invite_status} />{h.invite_maybe && <> <span className="pill yellow">maybe</span></>}{h.invite_sent_at && <div className="small muted">sent {fmtDate(h.invite_sent_at)}</div>}</td>
                 {EVENTS.map(ev => <td key={ev} className="small">{h.invited_events.includes(ev) ? respSummary(h, ev) : <span className="muted">—</span>}</td>)}
                 <td className="small">{h.guests.filter(g => g.dietary).map(g => `${g.name ?? '+1'}: ${g.dietary}`).join('; ')}</td>
               </tr>
@@ -166,12 +168,12 @@ function SidesView({ hs, sel, toggle, onOpen }: { hs: Household[]; sel: Set<stri
               {list.map(h => {
                 const via = sideOf(h).via
                 return (
-                  <div key={h.id} className={`hh-card${sel.has(h.id) ? ' sel' : ''}`} role="button" tabIndex={0} onClick={() => onOpen(h)}
+                  <div key={h.id} className={`hh-card${sel.has(h.id) ? ' sel' : ''}${h.invite_maybe ? ' maybe' : ''}`} role="button" tabIndex={0} onClick={() => onOpen(h)}
                     onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpen(h) } }}>
                     <div className="hh-top">
                       <input type="checkbox" aria-label={`Select ${h.display_name}`} checked={sel.has(h.id)} onClick={e => e.stopPropagation()} onChange={() => toggle(h.id)} />
                       <b>{h.display_name}</b>
-                      <Pill v={h.invite_status} />
+                      {h.invite_maybe ? <span className="pill yellow">maybe</span> : <Pill v={h.invite_status} />}
                     </div>
                     <ul className="hh-people">
                       {h.guests.map(g => <li key={g.id} className={g.is_plus_one ? 'plus' : ''}>{g.name || 'guest of their choice'}{g.is_plus_one ? ' (+1)' : ''}</li>)}
@@ -220,7 +222,7 @@ function HouseholdEditor({ h, all, write, onClose, onChanged }: { h: Household |
     setBusy(true); setMsg(null)
     try {
       const hh = { display_name: f.display_name, group_code: f.group_code, invited_events: f.invited_events, email: f.email || null, phone: f.phone || null,
-        side: f.side || null, mailing_address: f.mailing_address || null, notes: f.notes || null }
+        side: f.side || null, mailing_address: f.mailing_address || null, notes: f.notes || null, invite_maybe: !!f.invite_maybe }
       if (!hh.display_name.trim()) throw new Error('Give the invite a name, e.g. "Rachel & Charlie"')
       let id = h?.id
       if (id) { const { error } = await supabase.from('households').update(hh).eq('id', id); if (error) throw error }
@@ -283,6 +285,8 @@ function HouseholdEditor({ h, all, write, onClose, onChanged }: { h: Household |
           <label className="field"><span>Side</span><input className="hin" disabled={!write} value={f.side ?? ''} onChange={e => set('side', e.target.value)} /></label>
           <label className="field"><span>Mailing address</span><input className="hin" disabled={!write} value={f.mailing_address ?? ''} onChange={e => set('mailing_address', e.target.value)} /></label>
         </div>
+        <label className="check" style={{ margin: '4px 0 10px' }}><input type="checkbox" disabled={!write} checked={!!f.invite_maybe} onChange={e => set('invite_maybe', e.target.checked)} />
+          Maybe: hold this invite back (it won’t be sent with the others until you untick this)</label>
         <label className="field"><span>Notes (hosts only)</span><textarea className="hta" disabled={!write} value={f.notes ?? ''} onChange={e => set('notes', e.target.value)} /></label>
 
         <h3 style={{ margin: '18px 0 6px' }}>People on this invite</h3>
@@ -342,7 +346,9 @@ function SendDialog({ hs, onClose }: { hs: Household[]; onClose: () => void }) {
   const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null)
   useEffect(() => { supabase.from('email_templates').select('*').then(({ data }) => setTpls((data ?? []) as Template[])) }, [])
   const tpl = (h: Household) => tpls.find(t => t.key === (mode === 'reminder' ? 'reminder' : h.group_code))
-  const withEmail = hs.filter(h => h.email)
+  const held = hs.filter(h => h.invite_maybe)
+  const withEmail = hs.filter(h => h.email && !h.invite_maybe)
+  const noEmail = hs.filter(h => !h.email && !h.invite_maybe).length
 
   async function sendAuto() {
     setBusy(true); setMsg(null)
@@ -372,7 +378,7 @@ function SendDialog({ hs, onClose }: { hs: Household[]; onClose: () => void }) {
         {msg && <div className={`msg ${msg.ok ? 'ok' : 'bad'}`}>{msg.t}</div>}
         <div className="panel">
           <h2>Option 1 · Send automatically</h2>
-          <p className="small muted">Sends a designed email from the website to the {withEmail.length} invite{withEmail.length === 1 ? '' : 's'} with an email address{hs.length > withEmail.length ? ` (${hs.length - withEmail.length} have no email and are skipped)` : ''}. Needs the email service set up once.</p>
+          <p className="small muted">Sends a designed email from the website to the {withEmail.length} invite{withEmail.length === 1 ? '' : 's'} with an email address{noEmail ? ` (${noEmail} ${noEmail === 1 ? 'has' : 'have'} no email and ${noEmail === 1 ? 'is' : 'are'} skipped)` : ''}{held.length ? `. ${held.length} marked “maybe” ${held.length === 1 ? 'is' : 'are'} held back` : ''}. Needs the email service set up once.</p>
           <button className="hbtn primary" disabled={busy || !withEmail.length} onClick={sendAuto}>{busy ? 'Sending…' : `Send ${withEmail.length} now`}</button>
         </div>
         <div className="panel">
